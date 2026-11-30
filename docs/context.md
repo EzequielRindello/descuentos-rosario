@@ -35,8 +35,9 @@ Entorno de desarrollo: Rust estable (probado con 1.99.1) en Linux; en Windows, W
 
 | Ruta | Qué es |
 | --- | --- |
-| `/` | Portada: búsqueda con filtros, guardados, las 20 mejores ofertas de cada cadena. Los filtros van en la URL: `q` (texto), `cadena` (ids separados por coma), `categoria` (id de categoría), `min` (descuento mínimo), `promo` (`rebaja`, `nxm`, `2da`, `varias`, según el texto de la promo) y `orden` (`precio`, `nombre`; vacío = descuento). |
+| `/` | Portada: búsqueda con filtros y las mejores ofertas de cada cadena (`home_per_chain` de `config/site.toml`). Mientras hay una búsqueda o un filtro activo, `app.js` le pone `searching` a `.home-layout` y solo se ven los resultados. Los filtros van en la URL: `q` (texto), `cadena` (ids separados por coma), `categoria` (id de categoría), `min` (descuento mínimo), `promo` (`rebaja`, `nxm`, `2da`, `varias`, según el texto de la promo) y `orden` (`precio`, `nombre`; vacío = descuento). |
 | `/<cadena>/`, `/<cadena>/pagina/N/` | Todas las ofertas de la cadena, de a 100, ordenadas por descuento. |
+| `/guardados/` | Tus guardados (tarjetas o lista de compras) y el botón de avisos. Se llega con el marcador del header, que muestra cuántos hay. Todo sale de `localStorage`, así que va con `noindex`, sin canonical y fuera del sitemap, pero está en el precache del service worker (lista de compras sin señal). `/#guardados` (links y avisos viejos) redirige acá. |
 | `/datos/` | Explicación de los datos abiertos y sus campos. |
 | `/datos/<cadena>.json`, `/datos/hoy.csv` | Datos abiertos. |
 | `/preguntas-frecuentes/`, `/terminos/`, `/privacidad/` | Páginas informativas y legales. Muestran `contact` de `config/site.toml` si no está vacío. |

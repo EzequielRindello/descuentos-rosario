@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block main %}
+<section id="guardados">
+<h1>Tus guardados</h1>
+<p class="lead">Se guardan en este dispositivo.{% if site.push_url and site.vapid_public_key %} Si activás los avisos, también nos llegan los códigos de esos productos (ver <a href="/privacidad/">Privacidad</a>).{% endif %}</p>
+<div id="guardados-vacio" class="results-empty quick" hidden>
+<p><strong>Todavía no guardaste nada.</strong> Tocá <b>Guardar</b> en cualquier oferta y aparece acá.</p>
+<p><a class="btn btn-primary" href="/">Buscar ofertas</a></p>
+</div>
+<div id="guardados-contenido" hidden>
+{% if site.push_url and site.vapid_public_key %}<div id="avisos" data-push-url="{{ site.push_url }}" data-vapid-key="{{ site.vapid_public_key }}" hidden>
+<p><button type="button" id="avisos-boton" class="btn">Avisarme cuando vuelvan a estar en oferta</button></p>
+<p id="avisos-estado" class="field-hint" aria-live="polite"></p>
+</div>
+{% endif %}<p id="volvieron" class="note" hidden></p>
+<div class="view-switch" role="group" aria-label="Ver los guardados como">
+<button type="button" data-view="cards" aria-pressed="true">Tarjetas</button>
+<button type="button" data-view="list" aria-pressed="false">Lista de compras</button>
+</div>
+<div id="guardados-lista"></div>
+</div>
+<noscript><p>Los guardados necesitan JavaScript.</p></noscript>
+</section>
+{% endblock %}

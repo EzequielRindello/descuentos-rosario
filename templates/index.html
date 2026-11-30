@@ -21,39 +21,15 @@
 {% endif %}</div></div>
 </section>
 
-<section id="guardados" hidden>
-<h2>Tus guardados</h2>
-<p class="lead">Se guardan en este dispositivo.{% if site.push_url and site.vapid_public_key %} Si activás los avisos, también nos llegan los códigos de esos productos (ver <a href="/privacidad/">Privacidad</a>).{% endif %}</p>
-{% if site.push_url and site.vapid_public_key %}<div id="avisos" data-push-url="{{ site.push_url }}" data-vapid-key="{{ site.vapid_public_key }}" hidden>
-<p><button type="button" id="avisos-boton" class="btn">Avisarme cuando vuelvan a estar en oferta</button></p>
-<p id="avisos-estado" class="field-hint" aria-live="polite"></p>
-</div>
-{% endif %}<p id="volvieron" class="note" hidden></p>
-<div class="view-switch" role="group" aria-label="Ver los guardados como">
-<button type="button" data-view="cards" aria-pressed="true">Tarjetas</button>
-<button type="button" data-view="list" aria-pressed="false">Lista de compras</button>
-</div>
-<div id="guardados-lista"></div>
-</section>
-
 {% for c in chains %}
 <section>
 <h2>{% if c.has_list_prices or c.failed %}Mejores ofertas{% else %}Algunas ofertas{% endif %} de {{ c.name }}</h2>
 {% if c.failed %}{% include "failed.html" %}
 {% else %}<p class="lead">{{ c.store }}. {{ c.count_label }} ofertas hoy.{% if not c.has_list_prices %} Esta cadena no publica el precio anterior, así que no se puede calcular el descuento.{% endif %}</p>
-{% if c.hint %}<p class="note">{{ c.hint }}</p>
-{% endif %}
 {% with offers = c.top, start = none %}{% include "offers.html" %}{% endwith %}
 <p><a class="btn" href="/{{ c.id }}/">Ver las {{ c.count_label }} ofertas de {{ c.name }}</a></p>
 {% endif %}
 </section>
 {% endfor %}
-
-<section class="prose">
-<h2>Cómo funciona</h2>
-<p>Una vez por día se revisan las webs de cada supermercado y se guardan las ofertas con precio de Rosario: precio de oferta, precio anterior cuando la cadena lo publica, y promociones como 2x1 o 70% en la segunda unidad.</p>
-<p>Los descuentos se calculan contra el precio anterior que muestra cada cadena. Si ese precio no es creíble (más de 5 veces el actual), se descarta. Los de 40% o más se marcan en rojo.</p>
-<p>En las promos por cantidad (2x1, 70% en la segunda, llevando 6...), el precio es por unidad llevando esa cantidad: dice "c/u llevando 2". Si comprás una sola, pagás el precio anterior.</p>
-</section>
 </div>
 {% endblock %}

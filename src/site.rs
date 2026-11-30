@@ -299,6 +299,16 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
         })))?;
     }
 
+    // Saved offers live on the device (localStorage), so the page has nothing for search engines:
+    // no canonical, noindex and out of the sitemap. It is precached, for the shopping list offline.
+    render(&env, "guardados.html", &out_dir.join("guardados/index.html"), &context(site, &updated, &chain_views, json!({
+        "title": format!("Tus guardados | {}", site.name),
+        "description": "Las ofertas que guardaste en este dispositivo y tu lista de compras.",
+        "canonical": "",
+        "noindex": true,
+        "page_id": "guardados",
+    })))?;
+
     // No canonical: the 404 is served for any unknown URL and is not the home page (it used to
     // point at "/", which also marked "Inicio" as the current tab).
     render(&env, "404.html", &out_dir.join("404.html"), &context(site, &updated, &chain_views, json!({
@@ -325,6 +335,7 @@ fn environment() -> Result<Environment<'static>> {
     env.add_template("chain.html", include_str!("../templates/chain.html"))?;
     env.add_template("datos.html", include_str!("../templates/datos.html"))?;
     env.add_template("bancos.html", include_str!("../templates/bancos.html"))?;
+    env.add_template("guardados.html", include_str!("../templates/guardados.html"))?;
     env.add_template("404.html", include_str!("../templates/404.html"))?;
     env.add_template("preguntas.html", include_str!("../templates/preguntas.html"))?;
     env.add_template("terminos.html", include_str!("../templates/terminos.html"))?;
@@ -800,10 +811,11 @@ fn write_static_assets(out_dir: &Path, chains: &[ChainView], push_url: &str) -> 
     fs::write(icons.join("maskable-512.png"), include_bytes!("../web/icons/maskable-512.png"))?;
     fs::write(icons.join("favicon.svg"), include_str!("../web/icons/favicon.svg"))?;
 
-    // Offline: the shell and the first page of each chain. The search index (~100 KB compressed)
+    // Offline: the shell, the saved offers page and the first page of each chain. The search index (~100 KB compressed)
     // is not precached: it is cached when first used, and app.js warms it up in the installed app.
     let mut precache = vec![
         "/".to_string(),
+        "/guardados/".into(),
         "/app.js".into(),
         "/styles.css".into(),
         "/theme.js".into(),
@@ -1132,18 +1144,50 @@ mod tests {
         site.push_url = String::new();
         site.vapid_public_key = String::new();
         build(&data, &out, &site, &stores).unwrap();
-        assert!(!fs::read_to_string(out.join("index.html")).unwrap().contains(r#"id="avisos""#));
+        assert!(!fs::read_to_string(out.join("guardados/index.html")).unwrap().contains(r#"id="avisos""#));
         assert!(fs::read_to_string(out.join("_headers")).unwrap().contains("connect-src 'self';"));
         assert!(!fs::read_to_string(out.join("privacidad/index.html")).unwrap().contains("Avisos de ofertas"));
 
         site.push_url = "https://avisos.example.workers.dev/".into();
         site.vapid_public_key = "BPUBLICA".into();
         build(&data, &out, &site, &stores).unwrap();
-        let home = fs::read_to_string(out.join("index.html")).unwrap().replace("&#x2f;", "/");
-        assert!(home.contains(r#"data-push-url="https://avisos.example.workers.dev/" data-vapid-key="BPUBLICA""#));
+        let saved = fs::read_to_string(out.join("guardados/index.html")).unwrap().replace("&#x2f;", "/");
+        assert!(saved.contains(r#"data-push-url="https://avisos.example.workers.dev/" data-vapid-key="BPUBLICA""#));
         assert!(fs::read_to_string(out.join("_headers")).unwrap().contains("connect-src 'self' https://avisos.example.workers.dev;"));
         assert!(fs::read_to_string(out.join("sw.js")).unwrap().contains("const PUSH_URL = 'https://avisos.example.workers.dev';"));
         assert!(fs::read_to_string(out.join("privacidad/index.html")).unwrap().contains("Avisos de ofertas"));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn saved_offers_have_their_own_page() {
+        let root = std::env::temp_dir().join(format!("ofertas-rosario-saved-test-{}", std::process::id()));
+        let (data, out) = (root.join("data"), root.join("dist"));
+        fs::create_dir_all(data.join("offers")).unwrap();
+        fs::write(data.join("offers/coto.json"), "[]").unwrap();
+        let stores = Config::load(Path::new("config/stores.toml")).unwrap();
+        let site = SiteConfig::load(Path::new("config/site.toml")).unwrap();
+        build(&data, &out, &site, &stores).unwrap();
+
+        let read = |path: &str| fs::read_to_string(out.join(path)).unwrap().replace("&#x2f;", "/");
+        let saved = read("guardados/index.html");
+        assert!(saved.contains(r#"id="guardados-lista""#) && saved.contains(r#"id="guardados-vacio""#));
+        // Its content lives on the device: nothing for search engines, but available offline.
+        assert!(saved.contains(r#"<meta name="robots" content="noindex">"#));
+        assert!(!saved.contains(r#"rel="canonical""#));
+        assert!(!read("sitemap.xml").contains("/guardados/"));
+        assert!(read("sw.js").contains(r#""/guardados/""#));
+        // The header links to it from every page and marks it only there.
+        assert!(saved.contains(r#"href="/guardados/" id="guardados-boton" class="btn icon-btn" title="Tus guardados" aria-current="page""#));
+        for page in ["index.html", "coto/index.html", "preguntas-frecuentes/index.html"] {
+            let html = read(page);
+            assert!(html.contains(r#"href="/guardados/" id="guardados-boton""#), "{page}");
+            assert!(!html.contains(r#"id="guardados-boton" class="btn icon-btn" title="Tus guardados" aria-current"#), "{page}");
+        }
+        // The home page is about searching: no saved offers or "Cómo funciona" there anymore.
+        let home = read("index.html");
+        assert!(!home.contains(r#"id="guardados""#));
+        assert!(!home.contains("Cómo funciona"));
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -273,6 +273,33 @@ select:disabled {
   display: block;
 }
 
+/* Link to the saved offers, with their count on its top right corner (white on sky blue, 5.9:1). */
+#guardados-boton {
+  position: relative;
+}
+
+#guardados-boton[aria-current='page'] {
+  border-color: var(--line);
+  background: var(--tint);
+}
+
+.saved-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -326,10 +353,21 @@ select:disabled {
   white-space: nowrap;
 }
 
-/* Narrow phones: "¡Instalá!" instead of "¡Instalá la app!" so the name stays on one line. */
+/* Narrow phones: "¡Instalá!" instead of "¡Instalá la app!", and only the logo, so the name doesn't
+   run into the saved, theme and install buttons. The name stays for screen readers (the link's name). */
 @media (max-width: 420px) {
   .hide-narrow {
     display: none;
+  }
+
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 
@@ -834,6 +872,11 @@ select:focus {
 }
 
 /* Empty search: shortcuts with today's counts, colored like the badges they lead to. */
+/* Home while searching or filtering: only the results, not the best offers of each chain. */
+.home-layout.searching > section:not(.search-layout) {
+  display: none;
+}
+
 .results-empty.quick {
   color: var(--ink);
   background: var(--surface);

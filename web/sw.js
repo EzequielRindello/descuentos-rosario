@@ -87,7 +87,7 @@ async function showReturned() {
     body,
     icon: '/icons/icon-192.png',
     tag: 'guardados',
-    data: { url: '/#guardados' },
+    data: { url: '/guardados/' },
   });
 }
 
