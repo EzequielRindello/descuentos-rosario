@@ -572,11 +572,12 @@ function setupSearch() {
   wide.addEventListener('change', syncPanel);
   // Shortcuts in the empty state ("50% o más", "2x1 y 3x2", a category...): apply them in place
   // instead of reloading the page. Delegated, because the empty state is taken out and put back.
+  // A category links to its own page (for search engines and a new tab); data-quick holds the filter.
   results.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-quick]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
-    history.pushState(null, '', link.pathname + link.search + location.hash);
+    history.pushState(null, '', (link.dataset.quick || link.pathname + link.search) + location.hash);
     filtersFromUrl();
     updateFilterCount();
     update();

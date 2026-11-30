@@ -14,17 +14,7 @@
 <p id="resultados-estado" class="visually-hidden" aria-live="polite"></p>
 <div id="resultados"><div class="results-static">
 {% include "offers.html" %}
-{% if pages > 1 %}
-<nav class="pager" aria-label="Páginas">
-<p class="pager-steps">
-{# Relative links: prev_url / next_url are absolute (for <link rel> in the head) and would leave a local or preview copy. #}
-{% if page > 1 %}<a class="btn" href="{{ chain_base }}{% if page > 2 %}pagina/{{ page - 1 }}/{% endif %}" rel="prev">{{ icon.arrow_left() }} Anterior</a>{% endif %}
-<span>Página {{ page }} de {{ pages }}</span>
-{% if page < pages %}<a class="btn" href="{{ chain_base }}pagina/{{ page + 1 }}/" rel="next">Siguiente {{ icon.arrow_right() }}</a>{% endif %}
-</p>
-<p class="pager-pages">{% for n in range(1, pages + 1) %}{% if n == page %}<b aria-current="page">{{ n }}</b>{% else %}<a href="{{ chain_base }}{% if n > 1 %}pagina/{{ n }}/{% endif %}">{{ n }}</a>{% endif %} {% endfor %}</p>
-</nav>
-{% endif %}
+{% include "pager.html" %}
 </div></div>
 </section>
 {% endif %}

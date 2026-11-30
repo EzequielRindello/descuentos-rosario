@@ -39,6 +39,9 @@ pub struct SiteConfig {
     /// Public VAPID key (base64url) the browser subscribes with. Empty: no alerts button.
     #[serde(default)]
     pub vapid_public_key: String,
+    /// Google Search Console verification code (`<meta name="google-site-verification">`). Empty: no tag.
+    #[serde(default)]
+    pub google_site_verification: String,
 }
 
 impl SiteConfig {
@@ -194,7 +197,8 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
         .collect();
     let total: usize = chains.iter().map(|c| c.offers.len()).sum();
     let available: Vec<&str> = chains.iter().filter(|c| !c.failed).map(|c| c.chain.name()).collect();
-    let mut sitemap = vec![format!("{}/", site.url), format!("{}/datos/", site.url)];
+    // (url, changes daily): pages with offers get the run's date as lastmod, the others none.
+    let mut sitemap: Vec<(String, bool)> = vec![(format!("{}/", site.url), true), (format!("{}/datos/", site.url), false)];
 
     // Home.
     let home_offers: Vec<&Offer> = chains.iter().flat_map(|c| highlights(&c.offers, site.home_per_chain)).collect();
@@ -222,7 +226,7 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
             let slice: Vec<&Offer> = data.offers.iter().skip(start).take(site.per_page).collect();
             let path = page_path(&base, page);
             let url = format!("{}{}", site.url, path);
-            sitemap.push(url.clone());
+            sitemap.push((url.clone(), true));
             let page_suffix = if page > 1 { format!(" (página {page})") } else { String::new() };
             let title = format!("Ofertas de {} en Rosario hoy{} | {}", data.chain.name(), page_suffix, site.name);
             let description = if data.failed {
@@ -236,7 +240,10 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
                     updated
                 )
             };
-            let ld = item_list(&slice, &format!("Ofertas de {} en Rosario", data.chain.name()));
+            let ld = json!([
+                item_list(&slice, &format!("Ofertas de {} en Rosario", data.chain.name())),
+                breadcrumbs(site, data.chain.name(), &base, page),
+            ]);
             let prev_url = (page > 1).then(|| format!("{}{}", site.url, page_path(&base, page - 1)));
             let next_url = (page < pages).then(|| format!("{}{}", site.url, page_path(&base, page + 1)));
             let out = out_dir.join(path.trim_start_matches('/')).join("index.html");
@@ -246,13 +253,56 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
                 "canonical": url,
                 "json_ld": json_ld(&ld),
                 "chain": chain_view,
-                "chain_base": base,
+                "page_base": base,
                 "offers": slice.iter().map(|o| view(o)).collect::<Vec<_>>(),
                 "start": start + 1,
                 "page": page,
                 "pages": pages,
                 "prev_url": prev_url,
                 "next_url": next_url,
+            })))?;
+        }
+    }
+
+    // One paginated page per category with offers today, every chain together, biggest discount
+    // first. For search engines ("ofertas de carne en Rosario"): the home shortcuts link here but
+    // filter in place (app.js), and filtering inside a category is the home search.
+    for category in &categories {
+        let mut offers: Vec<&Offer> = chains.iter().flat_map(|c| &c.offers).filter(|o| o.category.as_deref() == Some(category.id.as_str())).collect();
+        offers.sort_by(|a, b| rank(a, b));
+        let chain_names: Vec<&str> = Chain::ALL.into_iter().filter(|c| offers.iter().any(|o| o.chain == *c)).map(Chain::name).collect();
+        let base = format!("/categoria/{}/", category.id);
+        let pages = offers.len().div_ceil(site.per_page).max(1);
+        for page in 1..=pages {
+            let start = (page - 1) * site.per_page;
+            let slice: Vec<&Offer> = offers.iter().skip(start).take(site.per_page).copied().collect();
+            let path = page_path(&base, page);
+            let url = format!("{}{}", site.url, path);
+            sitemap.push((url.clone(), true));
+            let page_suffix = if page > 1 { format!(" (página {page})") } else { String::new() };
+            let ld = json!([
+                item_list(&slice, &format!("{}: ofertas en Rosario", category.name)),
+                breadcrumbs(site, &category.name, &base, page),
+            ]);
+            render(&env, "categoria.html", &out_dir.join(path.trim_start_matches('/')).join("index.html"), &context(site, &updated, &chain_views, json!({
+                "title": format!("{}: ofertas en supermercados de Rosario hoy{} | {}", category.name, page_suffix, site.name),
+                "description": format!(
+                    "{} ofertas de {} en {} de Rosario, actualizadas el {}. Precio de oferta, precio anterior y descuento.",
+                    category.count,
+                    category.name.to_lowercase(),
+                    join_names(&chain_names),
+                    updated
+                ),
+                "canonical": url,
+                "json_ld": json_ld(&ld),
+                "category": { "id": category.id, "name": category.name, "count": category.count, "chains": join_names(&chain_names) },
+                "page_base": base,
+                "offers": slice.iter().map(|o| view(o)).collect::<Vec<_>>(),
+                "start": start + 1,
+                "page": page,
+                "pages": pages,
+                "prev_url": (page > 1).then(|| format!("{}{}", site.url, page_path(&base, page - 1))),
+                "next_url": (page < pages).then(|| format!("{}{}", site.url, page_path(&base, page + 1))),
             })))?;
         }
     }
@@ -269,7 +319,7 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
     // Bank promos, by day of the week.
     if !promos.is_empty() {
         let url = format!("{}/bancos/", site.url);
-        sitemap.push(url.clone());
+        sitemap.push((url.clone(), true));
         let promo_chains: Vec<&str> = Chain::ALL.into_iter().filter(|c| promos.iter().any(|p| p.chain == *c)).map(Chain::name).collect();
         render(&env, "bancos.html", &out_dir.join("bancos/index.html"), &context(site, &updated, &chain_views, json!({
             "title": format!("Descuentos por banco en supermercados de Rosario | {}", site.name),
@@ -291,7 +341,7 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
     ];
     for (template, slug, title, description) in info_pages {
         let url = format!("{}/{slug}/", site.url);
-        sitemap.push(url.clone());
+        sitemap.push((url.clone(), false));
         render(&env, template, &out_dir.join(slug).join("index.html"), &context(site, &updated, &chain_views, json!({
             "title": format!("{title} | {}", site.name),
             "description": description,
@@ -319,7 +369,7 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
     })))?;
 
     write_static_assets(out_dir, &chain_views, &site.push_url)?;
-    write_seo_files(out_dir, site, &chain_views, &sitemap, &updated)?;
+    write_seo_files(out_dir, site, &chain_views, &categories, &sitemap, &updated, &run_day)?;
     tracing::info!("site: {} pages, {total} offers -> {}", sitemap.len(), out_dir.display());
     Ok(())
 }
@@ -330,9 +380,11 @@ fn environment() -> Result<Environment<'static>> {
     env.add_template("icons.html", include_str!("../templates/icons.html"))?;
     env.add_template("search_form.html", include_str!("../templates/search_form.html"))?;
     env.add_template("offers.html", include_str!("../templates/offers.html"))?;
+    env.add_template("pager.html", include_str!("../templates/pager.html"))?;
     env.add_template("failed.html", include_str!("../templates/failed.html"))?;
     env.add_template("index.html", include_str!("../templates/index.html"))?;
     env.add_template("chain.html", include_str!("../templates/chain.html"))?;
+    env.add_template("categoria.html", include_str!("../templates/categoria.html"))?;
     env.add_template("datos.html", include_str!("../templates/datos.html"))?;
     env.add_template("bancos.html", include_str!("../templates/bancos.html"))?;
     env.add_template("guardados.html", include_str!("../templates/guardados.html"))?;
@@ -735,6 +787,20 @@ fn item_list(offers: &[&Offer], name: &str) -> serde_json::Value {
     json!({ "@context": "https://schema.org", "@type": "ItemList", "name": name, "numberOfItems": items.len(), "itemListElement": items })
 }
 
+/// schema.org BreadcrumbList of a paginated list: Inicio > section (> Página N).
+fn breadcrumbs(site: &SiteConfig, section: &str, base: &str, page: usize) -> serde_json::Value {
+    let mut trail = vec![("Inicio".to_string(), format!("{}/", site.url)), (section.to_string(), format!("{}{base}", site.url))];
+    if page > 1 {
+        trail.push((format!("Página {page}"), format!("{}{}", site.url, page_path(base, page))));
+    }
+    let items: Vec<serde_json::Value> = trail
+        .into_iter()
+        .enumerate()
+        .map(|(i, (name, url))| json!({ "@type": "ListItem", "position": i + 1, "name": name, "item": url }))
+        .collect();
+    json!({ "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items })
+}
+
 /// Serializes JSON-LD safely for a <script> tag.
 fn json_ld(value: &serde_json::Value) -> String {
     value.to_string().replace("</", "<\\/")
@@ -810,6 +876,8 @@ fn write_static_assets(out_dir: &Path, chains: &[ChainView], push_url: &str) -> 
     fs::write(icons.join("icon-512.png"), include_bytes!("../web/icons/icon-512.png"))?;
     fs::write(icons.join("maskable-512.png"), include_bytes!("../web/icons/maskable-512.png"))?;
     fs::write(icons.join("favicon.svg"), include_str!("../web/icons/favicon.svg"))?;
+    // 1200x630 preview for links shared in chats and social networks (og:image). Not precached.
+    fs::write(out_dir.join("og-image.png"), include_bytes!("../web/og-image.png"))?;
 
     // Offline: the shell, the saved offers page and the first page of each chain. The search index (~100 KB compressed)
     // is not precached: it is cached when first used, and app.js warms it up in the installed app.
@@ -834,7 +902,15 @@ fn write_static_assets(out_dir: &Path, chains: &[ChainView], push_url: &str) -> 
     Ok(())
 }
 
-fn write_seo_files(out_dir: &Path, site: &SiteConfig, chains: &[ChainView], sitemap: &[String], updated: &str) -> Result<()> {
+fn write_seo_files(
+    out_dir: &Path,
+    site: &SiteConfig,
+    chains: &[ChainView],
+    categories: &[CategoryView],
+    sitemap: &[(String, bool)],
+    updated: &str,
+    run_day: &str,
+) -> Result<()> {
     // Search engines and AI assistants are explicitly welcome.
     let robots = format!(
         "User-agent: *\nAllow: /\n\n\
@@ -852,10 +928,16 @@ fn write_seo_files(out_dir: &Path, site: &SiteConfig, chains: &[ChainView], site
     );
     fs::write(out_dir.join("robots.txt"), robots)?;
 
-    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    // lastmod only where it is true: pages with offers change with each run (its date, not the
+    // build's). The info pages don't, and a lastmod that always says "today" teaches search
+    // engines to ignore it.
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-    for url in sitemap {
-        xml.push_str(&format!("  <url><loc>{url}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq></url>\n"));
+    for (url, daily) in sitemap {
+        if *daily {
+            xml.push_str(&format!("  <url><loc>{url}</loc><lastmod>{run_day}</lastmod><changefreq>daily</changefreq></url>\n"));
+        } else {
+            xml.push_str(&format!("  <url><loc>{url}</loc></url>\n"));
+        }
     }
     xml.push_str("</urlset>\n");
     fs::write(out_dir.join("sitemap.xml"), xml)?;
@@ -866,12 +948,19 @@ fn write_seo_files(out_dir: &Path, site: &SiteConfig, chains: &[ChainView], site
          Los precios son los de la web de cada cadena para Rosario, Santa Fe, Argentina, y pueden diferir del precio en góndola.\n\n## Ofertas por cadena\n\n",
         site.name, site.description
     );
-    if sitemap.iter().any(|url| url.ends_with("/bancos/")) {
+    let has_promos = sitemap.iter().any(|(url, _)| url.ends_with("/bancos/"));
+    if has_promos {
         llms.push_str(&format!("- [Descuentos por banco en Rosario]({}/bancos/): qué descuento hay cada día con bancos, tarjetas y billeteras.\n", site.url));
     }
     for c in chains {
         let count = if c.failed { "hoy sin datos (no se pudo leer la web de la cadena)".to_string() } else { format!("{} ofertas hoy", c.count_label) };
         llms.push_str(&format!("- [Ofertas de {} en Rosario]({}/{}/): {count}. {}.\n", c.name, site.url, c.id, c.store));
+    }
+    if !categories.is_empty() {
+        llms.push_str("\n## Ofertas por categoría (todas las cadenas)\n\n");
+        for c in categories {
+            llms.push_str(&format!("- [{}]({}/categoria/{}/): {} ofertas hoy.\n", c.name, site.url, c.id, c.count));
+        }
     }
     llms.push_str(&format!(
         "\n## Datos abiertos\n\n- [Todas las ofertas del día en CSV]({url}/datos/hoy.csv)\n",
@@ -880,7 +969,7 @@ fn write_seo_files(out_dir: &Path, site: &SiteConfig, chains: &[ChainView], site
     for c in chains {
         llms.push_str(&format!("- [Ofertas de {} en JSON]({}/datos/{}.json): precios en centavos de peso argentino.\n", c.name, site.url, c.id));
     }
-    if sitemap.iter().any(|url| url.ends_with("/bancos/")) {
+    if has_promos {
         llms.push_str(&format!("- [Descuentos por banco en JSON]({}/datos/bancos.json): promos con bancos, tarjetas y billeteras, por día.\n", site.url));
     }
     llms.push_str(&format!("- [Descripción de los campos]({}/datos/)\n", site.url));
@@ -1113,10 +1202,11 @@ mod tests {
         build(&data, &out, &site, &stores).unwrap();
 
         let home = fs::read_to_string(out.join("index.html")).unwrap().replace("&#x2f;", "/");
-        // Only categories with offers today, with their count.
-        assert!(home.contains(r#"<a href="/?categoria=carnes#buscar" data-quick>Carnes y pescados <span class="quick-words-count">2<"#));
-        assert!(home.contains("/?categoria=mascotas#buscar"));
-        assert!(!home.contains("/?categoria=limpieza#buscar"));
+        // Only categories with offers today, with their count. The link is the category page (for
+        // search engines and a new tab); data-quick is the filter app.js applies in place.
+        assert!(home.contains(r#"<a href="/categoria/carnes/" data-quick="/?categoria=carnes">Carnes y pescados <span class="quick-words-count">2<"#));
+        assert!(home.contains(r#"href="/categoria/mascotas/""#));
+        assert!(!home.contains("/categoria/limpieza/"));
         assert!(home.contains(r#"<option value="carnes">Carnes y pescados</option>"#));
         // DAR has no categories: no filter on its page; Coto's page has it.
         assert!(!fs::read_to_string(out.join("dar/index.html")).unwrap().contains(r#"id="f-cat""#));
@@ -1129,6 +1219,64 @@ mod tests {
         let csv = fs::read_to_string(out.join("datos/hoy.csv")).unwrap();
         assert!(csv.lines().next().unwrap().ends_with(",url,categoria"));
         assert!(csv.lines().any(|line| line.starts_with("coto,") && line.ends_with(",carnes")));
+
+        // One page per category with offers today: every chain together, its own title, JSON-LD,
+        // breadcrumbs, a way into the search and a place in the sitemap and llms.txt.
+        let carnes = fs::read_to_string(out.join("categoria/carnes/index.html")).unwrap().replace("&#x2f;", "/");
+        assert!(carnes.contains("<title>Carnes y pescados: ofertas en supermercados de Rosario hoy | Ofertas Rosario</title>"));
+        assert!(carnes.contains("<h1>Carnes y pescados: ofertas en supermercados de Rosario</h1>"));
+        assert!(carnes.contains("2 ofertas de Carrefour y Coto"));
+        assert!(carnes.contains("Vacio x kg") && carnes.contains("Higado X KG") && !carnes.contains("Alimento gato"));
+        assert!(carnes.contains(r#"href="/?categoria=carnes#buscar""#));
+        assert!(carnes.contains(&format!(r#"<link rel="canonical" href="{}/categoria/carnes/">"#, site.url)));
+        assert!(carnes.contains(r#""@type":"BreadcrumbList""#) && carnes.contains(r#""name":"Carnes y pescados""#));
+        assert!(!out.join("categoria/limpieza").exists());
+        let sitemap = fs::read_to_string(out.join("sitemap.xml")).unwrap();
+        assert!(sitemap.contains(&format!("<loc>{}/categoria/carnes/</loc><lastmod>", site.url)));
+        assert!(fs::read_to_string(out.join("llms.txt")).unwrap().contains(&format!("- [Carnes y pescados]({}/categoria/carnes/): 2 ofertas hoy.", site.url)));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn sitemap_dates_only_pages_that_change_and_chains_have_breadcrumbs() {
+        let root = std::env::temp_dir().join(format!("ofertas-rosario-seo-test-{}", std::process::id()));
+        let (data, out) = (root.join("data"), root.join("dist"));
+        fs::create_dir_all(data.join("offers")).unwrap();
+        let offers: Vec<String> = (1..=2)
+            .map(|i| {
+                format!(
+                    r#"{{"chain":"coto","store":"x","id":"{i}","ean":null,"name":"Producto {i}","price":100,"list_price":200,"discount_pct":50,"promo":null,"url":null,"image":null,"source":"web"}}"#
+                )
+            })
+            .collect();
+        fs::write(data.join("offers/coto.json"), format!("[{}]", offers.join(","))).unwrap();
+        fs::write(data.join("run.json"), r#"{"generated_at":"2026-11-12T07:05:00-03:00","chains":{"coto":{"ok":true,"offers":2,"seconds":1,"error":null}}}"#).unwrap();
+
+        let stores = Config::load(Path::new("config/stores.toml")).unwrap();
+        let mut site = SiteConfig::load(Path::new("config/site.toml")).unwrap();
+        site.per_page = 1;
+        site.google_site_verification = "codigo-de-prueba".into();
+        build(&data, &out, &site, &stores).unwrap();
+
+        // The run's date (not the build's) on pages with offers; no date on the info pages.
+        let sitemap = fs::read_to_string(out.join("sitemap.xml")).unwrap();
+        assert!(sitemap.contains(&format!("<loc>{}/</loc><lastmod>2026-11-12</lastmod>", site.url)), "{sitemap}");
+        assert!(sitemap.contains(&format!("<loc>{}/coto/pagina/2/</loc><lastmod>2026-11-12</lastmod>", site.url)));
+        assert!(sitemap.contains(&format!("<url><loc>{}/terminos/</loc></url>", site.url)));
+        assert!(sitemap.contains(&format!("<url><loc>{}/datos/</loc></url>", site.url)));
+
+        // Inicio > Coto > Página 2.
+        let page2 = fs::read_to_string(out.join("coto/pagina/2/index.html")).unwrap();
+        let start = page2.find(r#"{"@context":"https://schema.org","@type":"BreadcrumbList""#).expect("breadcrumbs");
+        let crumbs = &page2[start..];
+        assert!(crumbs.contains(r#""name":"Inicio""#) && crumbs.contains(r#""name":"Coto""#) && crumbs.contains(r#""name":"Página 2""#));
+
+        // Search Console verification and the large share image, on every page.
+        let home = fs::read_to_string(out.join("index.html")).unwrap();
+        assert!(home.contains(r#"<meta name="google-site-verification" content="codigo-de-prueba">"#));
+        assert!(home.contains(r#"<meta name="twitter:card" content="summary_large_image">"#));
+        assert!(home.replace("&#x2f;", "/").contains(&format!(r#"<meta property="og:image" content="{}/og-image.png">"#, site.url)));
+        assert!(out.join("og-image.png").exists());
         fs::remove_dir_all(&root).unwrap();
     }
 
