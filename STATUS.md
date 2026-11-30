@@ -4,7 +4,7 @@ Leé esto primero si llegás sin contexto (persona o agente). Dice qué queremos
 
 **Regla:** este archivo se actualiza en cada cambio que importe. Cada tarea terminada cita el commit que la cerró (hash corto). Los commits se hacen a mano; el hash se carga después. Si algo de acá no coincide con el código o con `git log`, manda el código: corregí este archivo.
 
-Última actualización: 22/11/2026.
+Última actualización: 30/11/2026.
 
 ## Qué es
 
@@ -41,6 +41,8 @@ Issue #2 (13/11/2026, run `43472763377`): DAR no respondió desde el runner (`tc
 2. Probar el push real en el celu (en la PC, Chrome no pudo registrarse en el servicio de push). Revisar a 390 px las categorías y el botón de avisos.
 3. Proponer otras features plausibles para la release (solo propuesta).
 4. PR `release/v0.1.1` → `main`, merge, tag `v0.1.1`, GitHub Release y deploy manual. Después: verificar `daily.yml` a mano y el disparo de las 12.
+
+**En curso: `v0.1.2` en la rama `release/v0.1.2`** (sin mergear, nada publicado). Hecho: portada centrada en buscar y guardados en `/guardados/` con botón en el header (ver Decisiones, 30/11/2026); `cargo test` OK. Probado en Chrome (30/11/2026) sobre el build local: búsqueda, atajo, categoría, Atrás/Adelante y "Limpiar filtros" esconden y devuelven las mejores por cadena; guardar y descartar actualizan el contador; `/guardados/` con tarjetas, lista de compras y estado vacío; `/#guardados` redirige; header a 390, 360 y 320 px en claro y oscuro (iframes); contador 5,9:1 y borde del botón 3,5:1 o más; sin errores de consola. Falta: verlo en un celu real.
 
 ## Cómo hacer la corrida del día
 
@@ -223,6 +225,7 @@ Si el repo está en un disco de Windows y compilás desde WSL, apuntá `CARGO_TA
 | 21/11/2026 | Fotos de DAR desde su servidor, como las de Carrefour y Coto (con carga diferida y sin referer). Una foto que da error se saca de la tarjeta. Reemplaza la parte de DAR de la decisión del 11/11 | Pedido del mantenedor. Las fotos de DAR son de 280 px y pesan 3 a 12 KB, DAR no tiene `robots.txt` y Chrome las carga pese al TLS viejo del sitio (probado el 21/11). Con carga diferida solo se piden las que están en pantalla. |
 | 22/11/2026 | Mismo producto en otra cadena por código de barras: "En Coto: $X" (o Carrefour) en la tarjeta, con link y "(más barato)". Solo cuando está en oferta en las dos | Carrefour y Coto publican EAN en todas sus ofertas (554 en común el 21/11; cada una más barata en la mitad). No tenemos precios sin oferta, así que no hay comparación cuando está en oferta en una sola. Se descartan los códigos propios de cada súper (empiezan con 2). DAR no publica EAN. |
 | 22/11/2026 | Lista de compras dentro de "Tus guardados": selector "Tarjetas / Lista de compras", un panel por cadena con casillas, precio, promo y "Te falta $X (1 de cada uno)"; compartir como texto (menú de compartir en el celu, portapapeles en la PC) y "Destildar todo". Orden por categoría y después por nombre. Los guardados fuera de oferta quedan afuera, salvo que se tilde "Sumarlos sin precio". Un tilde se borra si el producto entra o sale de oferta. Todo en `localStorage` | Pedido del mantenedor (5.4). Se usa en el súper con una mano: las filas no se mueven al tildar, toda la fila es el tilde y el total es de lo que falta. Sin página nueva, porque las pestañas ya no entran a 390 px. Sin cantidades ni varias listas. Privacidad lo menciona. |
+| 30/11/2026 | Portada centrada en buscar: mientras hay una búsqueda o un filtro, solo se ven los resultados (se esconden las mejores ofertas de cada cadena). "Tus guardados" pasa a su propia página, `/guardados/`, con un botón de marcador en el header que muestra cuántos hay; `noindex`, fuera del sitemap y en el precache. Se sacan de la portada las notas de cada cadena (siguen en su página y en los resultados) y "Cómo funciona" (pasa a Preguntas frecuentes: "c/u llevando 2" y el rojo de 40% o más). `/#guardados` redirige a la página nueva (también si la portada ya estaba abierta). Hasta 420 px el header muestra solo el logo (el nombre queda para lectores de pantalla) | Pedido del mantenedor: buscando "comida para perro", al bajar seguían las mejores ofertas de cada cadena y los guardados. Elegido por él: botón en el header y no una sexta pestaña (a 390 px no entran, ver 22/11), y dejar las mejores por cadena (contenido para buscadores). Reemplaza la parte de la decisión del 22/11 sobre la lista de compras ("sin página nueva"). Solo el logo en angosto, elegido por el mantenedor: con los botones táctiles de 44 px y "¡Instalá!" visible, el nombre se pisaba con el marcador (4 px a 390, 22 px a 360). |
 | 22/11/2026 | "Datos abiertos" sale de las pestañas y pasa al pie (junto a Preguntas, Términos y Privacidad); las pestañas quedan Inicio, cadenas y Bancos | Elegido por el mantenedor (5.5) entre esto y acortarla a "Datos". Con "Bancos", a 390 px no entraban las seis y "Datos abiertos" quedaba cortada. La usan desarrolladores y periodistas, no quien compra, y el pie ya tenía un link. |
 
 ## Próximos pasos

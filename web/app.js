@@ -6,6 +6,14 @@ const SAVED_KEY = 'ofertas-rosario:guardados';
 
 const $ = (selector) => document.querySelector(selector);
 
+// Old links and notifications pointed at "/#guardados": the saved offers have their own page now.
+// Also on a hash change, for when the home page is already open (no reload then).
+const toSavedPage = () => {
+  if (location.pathname === '/' && location.hash === '#guardados') location.replace('/guardados/');
+};
+toSavedPage();
+window.addEventListener('hashchange', toSavedPage);
+
 // ---------- Service worker (offline) ----------
 
 if ('serviceWorker' in navigator) {
@@ -645,6 +653,9 @@ async function renderResults(filters, results) {
   const words = searchWords(filters.q);
   // On a chain page, a different order alone also needs the full list (the page only has 100).
   const filtering = words.length || !filters.allChains || filters.cat || filters.min || filters.promo || filters.from || filters.to || (isChainPage() && filters.orden);
+  // Home page: while searching, only the results show (the best offers of each chain go away).
+  const home = $('.home-layout');
+  if (home) home.classList.toggle('searching', Boolean(filtering));
   if (!filtering) {
     // Back to what the server rendered (shortcuts, or the chain's list). Its save buttons may be
     // stale: they were detached while results were shown.
@@ -792,6 +803,16 @@ function syncButton(button, saved) {
   if (name) button.setAttribute('aria-label', (saved ? 'Descartar ' : 'Guardar ') + name);
 }
 
+// Header button to /guardados/: how many offers are saved (hidden at 0), also for screen readers.
+function syncSavedCount() {
+  const badge = $('#guardados-boton .saved-count');
+  if (!badge) return;
+  const count = readSaved().length;
+  badge.textContent = count > 99 ? '99+' : String(count);
+  badge.hidden = count === 0;
+  $('#guardados-texto').textContent = count ? 'Tus guardados (' + count + ')' : 'Tus guardados';
+}
+
 const CHAIN_NAMES = { carrefour: 'Carrefour', coto: 'Coto', dar: 'DAR' };
 
 function chainOf(key) {
@@ -820,14 +841,22 @@ function setupSaved() {
   });
   setupShoppingList();
   renderSaved();
+  // Saved or discarded in another tab, or a page restored by Back with an old count.
+  window.addEventListener('storage', (event) => {
+    if (event.key === SAVED_KEY) renderSaved();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) syncSavedCount();
+  });
 }
 
 async function renderSaved() {
-  const section = $('#guardados');
+  syncSavedCount();
   const container = $('#guardados-lista');
-  if (!section || !container) return;
+  if (!container) return;
   const items = readSaved();
-  section.hidden = items.length === 0;
+  $('#guardados-vacio').hidden = items.length > 0;
+  $('#guardados-contenido').hidden = items.length === 0;
   if (!items.length) return;
   let index;
   try {
