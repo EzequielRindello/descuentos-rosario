@@ -37,6 +37,7 @@ Entorno de desarrollo: Rust estable (probado con 1.99.1) en Linux; en Windows, W
 | --- | --- |
 | `/` | Portada: búsqueda con filtros y las mejores ofertas de cada cadena (`home_per_chain` de `config/site.toml`). Mientras hay una búsqueda o un filtro activo, `app.js` le pone `searching` a `.home-layout` y solo se ven los resultados. Los filtros van en la URL: `q` (texto), `cadena` (ids separados por coma), `categoria` (id de categoría), `min` (descuento mínimo), `promo` (`rebaja`, `nxm`, `2da`, `varias`, según el texto de la promo) y `orden` (`precio`, `nombre`; vacío = descuento). |
 | `/<cadena>/`, `/<cadena>/pagina/N/` | Todas las ofertas de la cadena, de a 100, ordenadas por descuento. |
+| `/categoria/<id>/`, `/categoria/<id>/pagina/N/` | Las ofertas de una categoría (ids de `[[categories]]` en `config/stores.toml`) de todas las cadenas, de a 100, ordenadas por descuento (`categoria.html`). Solo las categorías con ofertas ese día. Son para buscadores: los atajos "Por categoría" de la portada enlazan acá, pero `app.js` filtra en el lugar con el `data-quick` del link; el botón "Buscar y filtrar en ..." lleva a `/?categoria=<id>`. |
 | `/guardados/` | Tus guardados (tarjetas o lista de compras) y el botón de avisos. Se llega con el marcador del header, que muestra cuántos hay. Todo sale de `localStorage`, así que va con `noindex`, sin canonical y fuera del sitemap, pero está en el precache del service worker (lista de compras sin señal). `/#guardados` (links y avisos viejos) redirige acá. |
 | `/datos/` | Explicación de los datos abiertos y sus campos. |
 | `/datos/<cadena>.json`, `/datos/hoy.csv` | Datos abiertos. |
@@ -46,6 +47,7 @@ Entorno de desarrollo: Rust estable (probado con 1.99.1) en Linux; en Windows, W
 | `/datos/bancos.json` | Las mismas promos en JSON (array de `BankPromo`). |
 | `/datos/actualizado.json` | `{"generated_at": "..."}` de la última corrida. El service worker no lo cachea: `app.js` lo compara con `body[data-updated]` de la página para avisar si las ofertas en pantalla no son de hoy. |
 | `/sitemap.xml`, `/robots.txt`, `/llms.txt` | SEO y descubrimiento por IAs. |
+| `/og-image.png` | Imagen de 1200x630 para los links compartidos (`og:image`, `summary_large_image`). Sale de `web/og-image.png`; si cambia el nombre o la paleta, rehacerla. |
 | `/manifest.webmanifest`, `/sw.js`, `/app.js`, `/icons/` | PWA. |
 | `/styles.css`, `/fonts/inter-latin-wght.woff2`, `/fonts/OFL.txt` | Estilos (paleta "Celeste Rosario" en variables CSS, modo oscuro con `prefers-color-scheme`) e Inter alojada en el sitio con su licencia. Precacheados para offline. Sin estilos inline: la CSP solo permite este archivo. Las tarjetas de `templates/offers.html` y las que arma `renderList` en `app.js` usan las mismas clases: si se cambia una, cambiar la otra. Lo mismo con la regla del chip de promo (`promo_chip` en `site.rs` y `promoChip` en `app.js`) y con los íconos (`templates/icons.html` e `ICONS` en `app.js`). |
 | `/theme.js` | Aplica el modo claro/oscuro guardado (`localStorage`, clave `ofertas-rosario:tema`) en `data-theme` de `<html>` antes de pintar; se carga sin `defer`. El botón del header lo cambia (`setupTheme` en `app.js`). |
@@ -72,12 +74,12 @@ Las plantillas (`templates/`) y los assets (`web/`) se embeben en el binario con
 ## SEO y descubrimiento por IAs
 
 - HTML generado de antemano, con las ofertas escritas en la página. Nada de SPA con `<div id="root">` vacío.
-- Una sección por cadena (la página de descuentos bancarios está pendiente, ver `STATUS.md`). Cada página con `title`, `description`, canonical, Open Graph y `lang="es-AR"`.
-- JSON-LD de schema.org (`ItemList` + `Offer`, precio en ARS).
-- `sitemap.xml` con fecha diaria y `robots.txt` que permite GPTBot, ClaudeBot, PerplexityBot y Google-Extended. Revisar que Cloudflare no tenga activado el bloqueo de bots de IA.
-- `llms.txt` con el resumen del proyecto y links a los datos.
+- Una sección por cadena, una por categoría y `/bancos/`. Cada página con `title`, `description`, canonical, Open Graph (imagen de 1200x630) y `lang="es-AR"`.
+- JSON-LD de schema.org (`ItemList` de `Product` + `Offer`, precio en ARS) y `BreadcrumbList` (Inicio > cadena o categoría > Página N) en las páginas paginadas.
+- `sitemap.xml`: las páginas con ofertas llevan como `lastmod` la fecha de la corrida (no la del build); las informativas, sin `lastmod`. `robots.txt` permite GPTBot, ClaudeBot, PerplexityBot y Google-Extended. Revisar que Cloudflare no tenga activado el bloqueo de bots de IA.
+- `llms.txt` con el resumen del proyecto y links a cadenas, categorías y datos.
 - Datos abiertos: `/datos/<cadena>.json` y `/datos/hoy.csv`.
-- Al publicar: Google Search Console y Bing Webmaster (Bing alimenta ChatGPT Search y Copilot).
+- Google Search Console: verificación con la etiqueta HTML (`google_site_verification` en `config/site.toml`, vacío = sin etiqueta). Bing Webmaster (alimenta ChatGPT Search y Copilot) se importa desde Search Console.
 
 ## Reglas de cortesía con los sitios
 

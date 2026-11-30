@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ category.name }}: ofertas en supermercados de Rosario</h1>
+<p class="lead">{{ category.count }} ofertas de {{ category.chains }}, actualizadas el {{ updated }}. Primero las de mayor descuento.</p>
+<p><a class="btn btn-primary" href="/?categoria={{ category.id }}#buscar">Buscar y filtrar en {{ category.name }}</a></p>
+<section>
+<h2 class="visually-hidden">Ofertas de {{ category.name }}{% if page > 1 %}, página {{ page }}{% endif %}</h2>
+{% include "offers.html" %}
+{% include "pager.html" %}
+</section>
+{% endblock %}
