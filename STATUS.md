@@ -4,7 +4,7 @@ Leé esto primero si llegás sin contexto (persona o agente). Dice qué queremos
 
 **Regla:** este archivo se actualiza en cada cambio que importe. Cada tarea terminada cita el commit que la cerró (hash corto). Los commits se hacen a mano; el hash se carga después. Si algo de acá no coincide con el código o con `git log`, manda el código: corregí este archivo.
 
-Última actualización: 30/11/2026.
+Última actualización: 05/12/2026.
 
 ## Qué es
 
@@ -22,9 +22,9 @@ Documentos:
 
 ## Por dónde vamos
 
-Hecho: los scrapers de las tres cadenas andan y el sitio estático se genera completo (HTML con las ofertas, SEO, PWA instalable y offline, búsqueda y guardados). Probado en local con Chrome. Última corrida (10/11/2026): Carrefour 1.643 ofertas, Coto 4.766 (solo súper), DAR 280.
+Hecho: los scrapers de las tres cadenas andan y el sitio estático se genera completo (HTML con las ofertas, SEO, PWA instalable y offline, búsqueda y guardados). Probado en local con Chrome. Primera corrida (10/11/2026): Carrefour 1.643 ofertas, Coto 4.766 (solo súper), DAR 280. Última (05/12/2026): Carrefour 2.042, Coto 6.047, DAR 284.
 
-Publicado el 11/11/2026 en **https://ofertas-rosario.rindelloezequiel.workers.dev** (Cloudflare Workers). Los secrets de Cloudflare están cargados en GitHub. Desde el 13/11/2026 no hay cron: el mantenedor corre a mano un scrape por cadena y después el deploy (ver "Cómo hacer la corrida del día").
+Publicado el 11/11/2026 en **https://ofertas-rosario.rindelloezequiel.workers.dev** (Cloudflare Workers). Los secrets de Cloudflare están cargados en GitHub. Del 13/11 al 27/11/2026 no hubo cron: el mantenedor corría a mano un scrape por cadena y después el deploy. Desde el 28/11/2026 (v0.1.1) la corrida es automática todos los días a las 12:00 (ver "Cómo hacer la corrida del día").
 
 Primera corrida en GitHub (a mano, 11/11/2026, run `43022603196`): las tres cadenas respondieron desde Actions (no hay bloqueo por IP) y el deploy anduvo. Falló en dos cosas: el control de caídas frenó a Coto (que había terminado sus promos de verdad) y el push de `data/` fue rechazado porque se pusheó otro commit mientras corría. Las dos están en Decisiones y Problemas conocidos. Los datos se verificaron a mano contra cada sitio (Carrefour 15/15, Coto 25/25 más 12 ofertas terminadas, DAR 7/7).
 
@@ -36,13 +36,15 @@ Issue #2 (13/11/2026, run `43472763377`): DAR no respondió desde el runner (`tc
 
 **Lanzado el 13/11/2026 (`v0.1.0`):** repo público y sitio en producción.
 
-**En curso: `v0.1.1` en la rama `release/v0.1.1`** (sin mergear a `main`, nada publicado). Hecho: corrida automática a las 12 (`daily.yml` + Worker `cron/`), categorías propias, avisos de "volvió a estar en oferta" (código listo, sin poner en marcha). **Próximos pasos:**
-1. ~~Poner en marcha los avisos~~ (27/11/2026): KV creado, claves VAPID y `push_url` cargadas, secret `VAPID_PRIVATE_KEY` y Worker `cron/` publicado. El botón de avisos aparece cuando se publique el sitio con esta config.
+**`v0.1.1` publicada el 27/11/2026** (PR #7, merge `9c7456e`, tag `v0.1.1` y GitHub Release): corrida automática a las 12 (`daily.yml` + Worker `cron/`), categorías propias, descuentos por banco, historial de precios, mismo producto en otra cadena, lista de compras y avisos de "volvió a estar en oferta" (en marcha desde el 27/11). La primera corrida disparada por el Worker fue el 28/11/2026 (run `46157595641`) y anduvo todos los días hasta el 04/12. Quedó pendiente de esa release:
+1. ~~Poner en marcha los avisos~~ (27/11/2026): KV creado, claves VAPID y `push_url` cargadas, secret `VAPID_PRIVATE_KEY` y Worker `cron/` publicado.
 2. Probar el push real en el celu (en la PC, Chrome no pudo registrarse en el servicio de push). Revisar a 390 px las categorías y el botón de avisos.
-3. Proponer otras features plausibles para la release (solo propuesta).
-4. PR `release/v0.1.1` → `main`, merge, tag `v0.1.1`, GitHub Release y deploy manual. Después: verificar `daily.yml` a mano y el disparo de las 12.
+3. Proponer otras features plausibles para la próxima release (solo propuesta).
+4. ~~PR `release/v0.1.1` → `main`, merge, tag, Release y deploy; verificar `daily.yml` y el disparo de las 12~~ (27 y 28/11/2026).
 
-**En curso: `v0.1.2` en la rama `release/v0.1.2`** (sin mergear, nada publicado). Hecho: portada centrada en buscar y guardados en `/guardados/` con botón en el header (ver Decisiones, 30/11/2026); `cargo test` OK. Probado en Chrome (30/11/2026) sobre el build local: búsqueda, atajo, categoría, Atrás/Adelante y "Limpiar filtros" esconden y devuelven las mejores por cadena; guardar y descartar actualizan el contador; `/guardados/` con tarjetas, lista de compras y estado vacío; `/#guardados` redirige; header a 390, 360 y 320 px en claro y oscuro (iframes); contador 5,9:1 y borde del botón 3,5:1 o más; sin errores de consola. Falta: verlo en un celu real. El PR #8 ya se mergeó, sin tag todavía: la release suma SEO antes del tag (ver Decisiones, 30/11/2026): páginas por categoría (`/categoria/<id>/`), migas de pan en JSON-LD, `lastmod` real en el sitemap, imagen para compartir de 1200x630 y la etiqueta de verificación de Search Console (`google_site_verification` en `config/site.toml`); `cargo test` OK (50). Probado en Chrome (30/11/2026) sobre el build local: `/categoria/carnes/` con 100 ofertas y página 2 con 55 (título, `start`, `rel=prev`), JSON-LD con ItemList y BreadcrumbList, "Guardar" anda, el botón lleva a `/?categoria=...#buscar` filtrado; en la portada el atajo filtra sin recargar y Atrás vuelve; `/og-image.png` responde como `image/png`; a 390 px en claro y oscuro sin desborde; sin errores de consola. Falta: el alta en Search Console y Bing (tarea 9), segundo PR, tag `v0.1.2`, Release y deploy.
+**05/12/2026: la corrida del día falló al publicar.** Los tres scrapes anduvieron y sus datos están en `main`, pero `wrangler deploy` no pudo subir los archivos a Cloudflare (5 reintentos, `An unknown error has occurred`, run `47533727391`). El sitio quedó con los datos del 04/12 hasta volver a correr **Publicar**. Ver Problemas conocidos.
+
+**`v0.1.2` publicada el 30/11/2026** (PR #8, merge `6087ba4`, y PR #9, merge `bf58772`; tag `v0.1.2` y GitHub Release). Salió en el deploy automático del 01/12: `/categoria/carnes/`, `/guardados/` y `/og-image.png` responden en producción (revisado el 05/12/2026). Hecho: portada centrada en buscar y guardados en `/guardados/` con botón en el header (ver Decisiones, 30/11/2026); `cargo test` OK. Probado en Chrome (30/11/2026) sobre el build local: búsqueda, atajo, categoría, Atrás/Adelante y "Limpiar filtros" esconden y devuelven las mejores por cadena; guardar y descartar actualizan el contador; `/guardados/` con tarjetas, lista de compras y estado vacío; `/#guardados` redirige; header a 390, 360 y 320 px en claro y oscuro (iframes); contador 5,9:1 y borde del botón 3,5:1 o más; sin errores de consola. Falta: verlo en un celu real. La release sumó SEO antes del tag (ver Decisiones, 30/11/2026): páginas por categoría (`/categoria/<id>/`), migas de pan en JSON-LD, `lastmod` real en el sitemap, imagen para compartir de 1200x630 y la etiqueta de verificación de Search Console (`google_site_verification` en `config/site.toml`); `cargo test` OK (50). Probado en Chrome (30/11/2026) sobre el build local: `/categoria/carnes/` con 100 ofertas y página 2 con 55 (título, `start`, `rel=prev`), JSON-LD con ItemList y BreadcrumbList, "Guardar" anda, el botón lleva a `/?categoria=...#buscar` filtrado; en la portada el atajo filtra sin recargar y Atrás vuelve; `/og-image.png` responde como `image/png`; a 390 px en claro y oscuro sin desborde; sin errores de consola. Falta: el alta en Search Console y Bing (tarea 9; `google_site_verification` sigue vacío) y verlo en un celu real.
 
 ## Cómo hacer la corrida del día
 
@@ -91,7 +93,7 @@ Un agente no dispara estos workflows sin OK del mantenedor.
 | Detector (sanidad + % descuento) | ✅ Básico | `src/detector.rs` |
 | Salida `data/` | ✅ Anda | `src/output.rs`, `data/offers/*.json`, `data/run.json` |
 | Config de cadenas | ✅ | `config/stores.toml` |
-| Tests | ✅ 24 tests con respuestas guardadas | `tests/fixtures/`, `#[cfg(test)]` en cada módulo |
+| Tests | ✅ 50 tests de Rust con respuestas guardadas y 8 del Worker (contados el 05/12/2026) | `tests/fixtures/`, `#[cfg(test)]` en cada módulo, `cron/test/` |
 | Control de caídas | ✅ Si una cadena trae 0 ofertas (y ayer tenía), se toma como error y se conserva el archivo anterior. Las bajas grandes solo quedan en el log | `check_volume` en `src/main.rs` |
 | Sitio estático (HTML, SEO) | ✅ Portada, una sección paginada por cadena y otra por categoría, datos abiertos, 404, JSON-LD (con migas de pan), sitemap, robots, llms.txt, imagen para compartir | `src/site.rs`, `templates/`, `config/site.toml` |
 | PWA (manifest, service worker, aviso de instalación) | ✅ Chrome la ofrece para instalar; offline con precache | `web/manifest.webmanifest`, `web/sw.js`, `web/app.js` |
@@ -100,7 +102,7 @@ Un agente no dispara estos workflows sin OK del mantenedor.
 | Estilos | ✅ Paleta "Celeste Rosario", Inter, celu primero, grilla en escritorio, modo oscuro según el dispositivo | `web/styles.css`, `web/fonts/` |
 | Páginas legales | ✅ Preguntas frecuentes, términos y privacidad. Falta el canal de contacto y la revisión legal | `templates/preguntas.html`, `terminos.html`, `privacidad.html` |
 | Deploy Cloudflare | ✅ Publicado (manual con `wrangler`) | `wrangler.jsonc` |
-| GitHub Actions | ✅ Un scrape por cadena y un deploy, a mano. Primera corrida OK el 13/11/2026: los 3 scrapes a la vez (runs `43499532804`, `43499556369`, `43499569848`; commits `9356f46`, `5587af5`, `be251ee`, sin choques en el push) y Publicar (run `43501106753`) | `.github/workflows/scrape*.yml`, `deploy.yml` |
+| GitHub Actions | ✅ Corrida del día (`daily.yml`) disparada a las 12:00 por el Worker `cron/` desde el 28/11/2026, más un scrape por cadena y un deploy a mano. Primera corrida manual por separado OK el 13/11/2026: los 3 scrapes a la vez (runs `43499532804`, `43499556369`, `43499569848`; commits `9356f46`, `5587af5`, `be251ee`, sin choques en el push) y Publicar (run `43501106753`) | `.github/workflows/daily.yml`, `scrape*.yml`, `deploy.yml`, `cron/` |
 | README para usuarios | ✅ Link, cómo instalarla y datos abiertos. Las capturas van después de los estilos | `README.md` |
 | Licencia | ✅ MIT | `LICENSE` |
 | Historial de precios (baja real) | ⏳ Etapa 2 | |
@@ -288,8 +290,8 @@ El repo es **privado** hasta terminar el MVP. Al lanzarlo:
 
 Features pedidas por el mantenedor para después de `v0.1.0`. No se arrancan sin que él lo pida. Se suman más a medida que aparezcan.
 
-- [x] **Pestaña de descuentos por banco** (v0.1.1, en `release/v0.1.1`: página `/bancos/`, `data/promos/` y `/datos/bancos.json`; ver Decisiones del 21/11/2026). Lo que se evaluó (pedida el 13/11/2026): Fuentes revisadas (ver `docs/context.md`, "Promos por banco y medio de pago"): Carrefour y Coto tienen endpoints con día, %, medio de pago y tope; DAR solo imágenes (a lo sumo un link a su página). `product.dtoDescuentosMediosPago` de Coto solo trae cuotas, no sirve. Propuesta: agrupadas por día, con cadena, %, medio de pago, tope, online o sucursal y link al legal; sin las de cuotas ni las de otras provincias (filtro por texto, porque no hay campo de región). Se leen en el scrape de cada cadena.
-- [x] **Avisos en el celu cuando algo entra en oferta** (v0.1.1, en `release/v0.1.1`: solo productos guardados, sin palabras clave; ver Decisiones del 21/11/2026 y "Cómo hacer la corrida del día"). Lo que se evaluó (pedida el 13/11/2026): El usuario guarda un producto (como hoy en "Tus guardados") o una palabra clave ("yerba", "pañales") y recibe una notificación cuando aparece en oferta. Retoma la decisión del 10/11/2026 (push de la propia PWA con un Worker). Lo que implica, para decidir antes de arrancar:
+- [x] **Pestaña de descuentos por banco** (v0.1.1, publicada el 27/11/2026: página `/bancos/`, `data/promos/` y `/datos/bancos.json`; ver Decisiones del 21/11/2026). Lo que se evaluó (pedida el 13/11/2026): Fuentes revisadas (ver `docs/context.md`, "Promos por banco y medio de pago"): Carrefour y Coto tienen endpoints con día, %, medio de pago y tope; DAR solo imágenes (a lo sumo un link a su página). `product.dtoDescuentosMediosPago` de Coto solo trae cuotas, no sirve. Propuesta: agrupadas por día, con cadena, %, medio de pago, tope, online o sucursal y link al legal; sin las de cuotas ni las de otras provincias (filtro por texto, porque no hay campo de región). Se leen en el scrape de cada cadena.
+- [x] **Avisos en el celu cuando algo entra en oferta** (v0.1.1, publicada el 27/11/2026: solo productos guardados, sin palabras clave; ver Decisiones del 21/11/2026 y "Cómo hacer la corrida del día"). Lo que se evaluó (pedida el 13/11/2026): El usuario guarda un producto (como hoy en "Tus guardados") o una palabra clave ("yerba", "pañales") y recibe una notificación cuando aparece en oferta. Retoma la decisión del 10/11/2026 (push de la propia PWA con un Worker). Lo que implica, para decidir antes de arrancar:
     - Web Push con claves VAPID (una es secreta y va como secret en Cloudflare).
     - Un Worker con código para guardar las suscripciones (KV o D1). Hoy el Worker solo sirve archivos (ver la nota de `wrangler.jsonc`): el código tiene que atender solo la ruta de suscripción, así los archivos siguen gratis.
     - Hoy los guardados viven solo en el dispositivo. Para avisar, el servidor tiene que conocer los productos y palabras de cada suscripción: cambia Privacidad ("no guardamos datos") y hace falta poder borrarse.
@@ -302,7 +304,7 @@ Features pedidas por el mantenedor para después de `v0.1.0`. No se arrancan sin
 - [x] Al proteger `main` en el lanzamiento, el workflow ya no va a poder pushear `data/` directo. Decidido el 12/11/2026: excepción para el bot con una deploy key. Al final no se protegió `main` (ver Decisiones, 13/11/2026).
 - [x] Íconos definitivos: flecha blanca sobre celeste `#0369A1` (11/11/2026; antes Tangerine).
 - [x] Capturas del README (12/11/2026, ver paso 8).
-- [x] Filtros por categoría en la web (v0.1.1, en `release/v0.1.1`): `Offer.category`, filtro "Categoría" y recuadros "Por categoría" en la portada. DAR queda sin categoría.
+- [x] Filtros por categoría en la web (v0.1.1, publicada el 27/11/2026): `Offer.category`, filtro "Categoría" y recuadros "Por categoría" en la portada. DAR queda sin categoría.
 - [ ] Coto: confirmar que `sDisp` 1004 = disponible y 1001 = no disponible. Solo existen esos dos valores (36 tiendas en un producto: 30 con 1004, 6 con 1001). La web de Coto no deja elegir sucursal sin cuenta, así que no se pudo confirmar desde la web.
 - [ ] Carrefour: promos 2x1 (`Teasers` viene vacío en Intelligent Search).
 - [ ] DAR: `Detalle.asp` (sin revisar). Las promos bancarias son solo imágenes (revisado el 13/11/2026).
@@ -312,7 +314,8 @@ Features pedidas por el mantenedor para después de `v0.1.0`. No se arrancan sin
 ## Problemas conocidos
 
 - Si se pushea a `main` mientras corre un scrape, el push del bot se rechaza (pasó el 11/11/2026 con `daily.yml`). Desde el 13/11 el scrape reintenta hasta 5 veces sobre el `main` nuevo, así que solo falla si el push choca todas las veces. Aun así, conviene no pushear mientras corren.
-- Celu a 390 px: la fila de pestañas se desliza (`overflow-x: auto`) y "Datos abiertos" queda cortada unos píxeles contra el borde, sin pista de que hay más. La página no se desborda. Visto el 12/11/2026, sin tocar.
+- ~~Celu a 390 px: "Datos abiertos" quedaba cortada en la fila de pestañas~~ (visto el 12/11/2026). Resuelto el 22/11/2026: pasó al pie (`66ba01b`).
+- Si falla la publicación, la corrida queda en rojo pero no se abre ningún issue (solo se abren por scrapes fallidos): hay que mirar Actions. Pasó el 05/12/2026 (run `47533727391`): Cloudflare rechazó la subida de archivos de `wrangler deploy` 5 veces seguidas con un error genérico; se arregla volviendo a correr **Publicar**.
 - Coto: unas 40 ofertas de "Otras Ofertas" no traen precio regular (`"Precio Contado:"` vacío) y se publican sin descuento.
 
 - En el navegador (sin instalar la app), la búsqueda sin señal solo anda si antes se buscó algo con conexión: el índice se guarda la primera vez que se usa.
@@ -325,6 +328,12 @@ Del más nuevo al más viejo. Cada commit que cambie algo importante se agrega a
 
 | Commit | Fecha | Qué |
 | --- | --- | --- |
+| `bf58772` | 30/11/2026 | Merge del PR #9 (`release/v0.1.2-seo`). Tag `v0.1.2`. |
+| `991fd29` | 30/11/2026 | Páginas por categoría, migas de pan en JSON-LD, `lastmod` real, imagen para compartir y etiqueta de Search Console. |
+| `6087ba4` | 30/11/2026 | Merge del PR #8 (`release/v0.1.2`). |
+| `9e65260` | 30/11/2026 | Portada centrada en buscar y guardados en `/guardados/` con botón en el header. |
+| `9c7456e` | 27/11/2026 | Merge del PR #7 (`release/v0.1.1`). El tag `v0.1.1` quedó en `a2d43c0`, un commit de datos posterior. |
+| `e0fdabf` | 27/11/2026 | STATUS con el commit de los avisos en marcha. En `release/v0.1.1`. |
 | `fb73246` | 27/11/2026 | Avisos en marcha: KV, clave pública VAPID en `cron/wrangler.jsonc` y `config/site.toml`, y `push_url` del Worker. En `release/v0.1.1`. |
 | `66ba01b` | 22/11/2026 | "Datos abiertos" al pie, fuera de la fila de pestañas (a 390 px quedaba cortada). En `release/v0.1.1`. |
 | `a326a47` | 22/11/2026 | Lista de compras dentro de "Tus guardados": subtotal por cadena y aviso de lo que salió de oferta, con opción de sumarlo. En `release/v0.1.1`. |
