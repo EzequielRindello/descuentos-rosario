@@ -11,6 +11,8 @@ pub struct Config {
     pub carrefour: CarrefourConfig,
     pub coto: CotoConfig,
     pub dar: DarConfig,
+    pub jumbo: JumboConfig,
+    pub lagallega: LaGallegaConfig,
     /// The site's own categories, in display order, and how each chain's categories map to them.
     #[serde(default)]
     pub categories: Vec<Category>,
@@ -36,6 +38,12 @@ pub struct Category {
     /// Whole Coto sections (top level), used when no subcategory matched.
     #[serde(default)]
     pub coto_section: Vec<String>,
+    /// Jumbo subcategory names (any level below the department), checked before any department.
+    #[serde(default)]
+    pub jumbo: Vec<String>,
+    /// Whole Jumbo departments (first level of the category path), used when no subcategory matched.
+    #[serde(default)]
+    pub jumbo_section: Vec<String>,
 }
 
 /// Site category for a product scraped from this Carrefour category slug.
@@ -51,6 +59,22 @@ pub fn coto_category(categories: &[Category], ancestors: &[&str]) -> Option<Stri
         .iter()
         .find(|c| has(&c.coto))
         .or_else(|| categories.iter().find(|c| has(&c.coto_section)))
+        .map(|c| c.id.clone())
+}
+
+/// Site category for a Jumbo product, from its category paths ("/Almacén/Desayuno y Merienda/").
+/// Subcategories first, so "Desayuno y Merienda" wins over its department "Almacén".
+pub fn jumbo_category(categories: &[Category], paths: &[String]) -> Option<String> {
+    let segments = |skip: usize, take: usize| -> Vec<&str> {
+        paths.iter().flat_map(|p| p.split('/').filter(|s| !s.is_empty()).skip(skip).take(take)).collect()
+    };
+    let subcategories = segments(1, usize::MAX);
+    let departments = segments(0, 1);
+    let has = |names: &[String], found: &[&str]| names.iter().any(|n| found.contains(&n.as_str()));
+    categories
+        .iter()
+        .find(|c| has(&c.jumbo, &subcategories))
+        .or_else(|| categories.iter().find(|c| has(&c.jumbo_section, &departments)))
         .map(|c| c.id.clone())
 }
 
@@ -82,6 +106,37 @@ pub struct CotoConfig {
 
 #[derive(Debug, Deserialize)]
 pub struct DarConfig {
+    pub enabled: bool,
+    pub store: String,
+    /// Shown next to the chain's offers: how to see the same price on the chain's own site.
+    #[serde(default)]
+    pub hint: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct JumboConfig {
+    pub enabled: bool,
+    pub store: String,
+    /// Shown next to the chain's offers. For Jumbo it also warns that prices are not Rosario's.
+    #[serde(default)]
+    pub hint: String,
+    /// Department slugs (from /api/catalog_system/pub/category/tree/1) that are groceries.
+    pub categories: Vec<String>,
+    /// Product collections that carry a second-unit promo, and the discount on the second unit.
+    pub promos: Vec<JumboPromo>,
+}
+
+/// One of Jumbo's promo collections ("Jumbo al 70%": the second unit at 70% off).
+#[derive(Debug, Clone, Deserialize)]
+pub struct JumboPromo {
+    /// Product cluster id (the collection that puts the badge on the product).
+    pub cluster: String,
+    /// Discount on the second unit, in %. 100 is a 2x1.
+    pub second_unit_pct: u8,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LaGallegaConfig {
     pub enabled: bool,
     pub store: String,
     /// Shown next to the chain's offers: how to see the same price on the chain's own site.
@@ -157,6 +212,28 @@ mod tests {
         assert_eq!(category(&["CotoDigital", "Pañales y Productos para Incontinencia", "Perfumería"]).as_deref(), Some("bebes"));
         assert_eq!(category(&["CotoDigital", "Perfumería", "Cuidado Bucal"]).as_deref(), Some("perfumeria"));
         assert_eq!(category(&["CotoDigital"]), None);
+    }
+
+    #[test]
+    fn jumbo_products_get_the_most_specific_category() {
+        let config = repo_config();
+        let category = |paths: &[&str]| jumbo_category(&config.categories, &paths.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        // Paths as Jumbo sends them (most specific first); names from its category tree on 05/12/2026.
+        assert_eq!(category(&["/Almacén/Desayuno y Merienda/Galletitas Dulces/", "/Almacén/Desayuno y Merienda/", "/Almacén/"]).as_deref(), Some("desayuno"));
+        assert_eq!(category(&["/Almacén/Aceites y Vinagres/", "/Almacén/"]).as_deref(), Some("almacen"));
+        assert_eq!(category(&["/Quesos y Fiambres/Quesos Duros/", "/Quesos y Fiambres/"]).as_deref(), Some("lacteos"));
+        assert_eq!(category(&["/Pescados y Mariscos/Pescados/", "/Pescados y Mariscos/"]).as_deref(), Some("carnes"));
+        assert_eq!(category(&["/Mundo Bebe/Pañales/", "/Mundo Bebe/"]).as_deref(), Some("bebes"));
+        assert_eq!(category(&["/Electro/Audio/"]), None);
+        assert_eq!(category(&[]), None);
+    }
+
+    #[test]
+    fn every_jumbo_department_maps_to_a_site_category() {
+        let config = repo_config();
+        assert!(!config.jumbo.promos.is_empty());
+        let names: Vec<&String> = config.categories.iter().flat_map(|c| &c.jumbo_section).collect();
+        assert_eq!(names.len(), config.jumbo.categories.len(), "one department name per scraped slug");
     }
 
     #[test]

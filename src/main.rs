@@ -20,7 +20,7 @@ use crate::output::{ChainReport, RunReport};
 
 const USAGE: &str = "\
 Usage:
-  ofertas-rosario scrape [--only carrefour,coto,dar] [--config config/stores.toml] [--data data]
+  ofertas-rosario scrape [--only carrefour,coto,dar,jumbo,lagallega] [--config config/stores.toml] [--data data]
   ofertas-rosario build  [--config config/stores.toml] [--site config/site.toml] [--data data] [--out dist]
 
 Commands:
@@ -90,16 +90,25 @@ async fn scrape(args: Args) -> Result<()> {
     let wanted = |chain: Chain, enabled: bool| enabled && args.only.as_ref().is_none_or(|only| only.contains(&chain));
 
     // Each chain runs in parallel with its own client; a failing chain never stops the others.
-    let (carrefour, coto, dar) = tokio::join!(
+    let (carrefour, coto, dar, jumbo, lagallega) = tokio::join!(
         run_chain(wanted(Chain::Carrefour, config.carrefour.enabled), &config, Chain::Carrefour),
         run_chain(wanted(Chain::Coto, config.coto.enabled), &config, Chain::Coto),
         run_chain(wanted(Chain::Dar, config.dar.enabled), &config, Chain::Dar),
+        run_chain(wanted(Chain::Jumbo, config.jumbo.enabled), &config, Chain::Jumbo),
+        run_chain(wanted(Chain::LaGallega, config.lagallega.enabled), &config, Chain::LaGallega),
     );
 
     // Argentina has no daylight saving time: always UTC-3.
     let now = Utc::now().with_timezone(&FixedOffset::west_opt(3 * 3600).expect("valid offset"));
     let mut report = RunReport::new(now);
-    for (chain, result) in [(Chain::Carrefour, carrefour), (Chain::Coto, coto), (Chain::Dar, dar)] {
+    let results = [
+        (Chain::Carrefour, carrefour),
+        (Chain::Coto, coto),
+        (Chain::Dar, dar),
+        (Chain::Jumbo, jumbo),
+        (Chain::LaGallega, lagallega),
+    ];
+    for (chain, result) in results {
         let Some((result, promos, seconds)) = result else { continue };
         save_promos(&args.data, chain, promos);
         let result = result.and_then(|offers| check_volume(&args.data, chain, offers));
@@ -172,9 +181,10 @@ async fn run_chain(enabled: bool, config: &Config, chain: Chain) -> Option<Chain
         return None;
     }
     let start = Instant::now();
-    // DAR needs a session cookie and an old TLS cipher suite.
+    // DAR needs a session cookie and an old TLS cipher suite; La Gallega (same platform) the cookie.
     let is_dar = chain == Chain::Dar;
-    let http = match Http::new(&config.user_agent, config.request_delay_ms, is_dar, is_dar) {
+    let cookies = is_dar || chain == Chain::LaGallega;
+    let http = match Http::new(&config.user_agent, config.request_delay_ms, cookies, is_dar) {
         Ok(http) => http,
         Err(error) => return Some((Err(error), Ok(None), start.elapsed().as_secs())),
     };
@@ -182,6 +192,8 @@ async fn run_chain(enabled: bool, config: &Config, chain: Chain) -> Option<Chain
         Chain::Carrefour => scrapers::carrefour::scrape(&config.carrefour, &config.categories, &http).await,
         Chain::Coto => scrapers::coto::scrape(&config.coto, &config.categories, &http).await,
         Chain::Dar => scrapers::dar::scrape(&config.dar, &http).await,
+        Chain::Jumbo => scrapers::jumbo::scrape(&config.jumbo, &config.categories, &http).await,
+        Chain::LaGallega => scrapers::lagallega::scrape(&config.lagallega, &http).await,
     };
     let seconds = start.elapsed().as_secs();
     // Same client and pacing as the offers, a few requests more.

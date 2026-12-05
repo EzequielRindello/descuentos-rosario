@@ -7,16 +7,21 @@ pub enum Chain {
     Carrefour,
     Coto,
     Dar,
+    Jumbo,
+    #[serde(rename = "lagallega")]
+    LaGallega,
 }
 
 impl Chain {
-    pub const ALL: [Chain; 3] = [Chain::Carrefour, Chain::Coto, Chain::Dar];
+    pub const ALL: [Chain; 5] = [Chain::Carrefour, Chain::Coto, Chain::Dar, Chain::Jumbo, Chain::LaGallega];
 
     pub fn id(self) -> &'static str {
         match self {
             Chain::Carrefour => "carrefour",
             Chain::Coto => "coto",
             Chain::Dar => "dar",
+            Chain::Jumbo => "jumbo",
+            Chain::LaGallega => "lagallega",
         }
     }
 
@@ -26,7 +31,15 @@ impl Chain {
             Chain::Carrefour => "Carrefour",
             Chain::Coto => "Coto",
             Chain::Dar => "DAR",
+            Chain::Jumbo => "Jumbo",
+            Chain::LaGallega => "La Gallega",
         }
+    }
+
+    /// Whether the prices are the ones of a Rosario store. Jumbo does not sell online in Rosario:
+    /// its prices are the ones of its online store (Buenos Aires).
+    pub fn rosario_prices(self) -> bool {
+        self != Chain::Jumbo
     }
 
     pub fn from_id(id: &str) -> Option<Chain> {
@@ -62,7 +75,7 @@ pub struct Offer {
     pub url: Option<String>,
     pub image: Option<String>,
     pub source: Source,
-    /// Site category id (see `categories` in `config/stores.toml`). None for DAR, for products
+    /// Site category id (see `categories` in `config/stores.toml`). None for DAR and La Gallega, for products
     /// no category matched and for data written before categories existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,

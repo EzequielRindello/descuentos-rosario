@@ -5,7 +5,7 @@
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^web\.push\.apple\.com$/, /\.notify\.windows\.com$/];
 
 /** A saved offer key, as app.js writes it: "<chain>:<product id>". */
-const KEY = /^(carrefour|coto|dar):[A-Za-z0-9._-]{1,64}$/;
+const KEY = /^(carrefour|coto|dar|jumbo|lagallega):[A-Za-z0-9._-]{1,64}$/;
 
 /** More saved products than anyone keeps by hand; the cap bounds the KV value size. */
 export const MAX_SAVED = 300;
