@@ -3,6 +3,7 @@
 # GitHub, que salía horas tarde). También se puede correr a mano desde Actions.
 # Si una cadena falla, las otras siguen y se publica igual: la que falló sale sin ofertas y abre
 # su issue. Para arreglarla: correr su scrape-<cadena>.yml y después Publicar, a mano.
+# Si falla Publicar (después de sus reintentos), también abre un issue: se arregla corriéndolo a mano.
 name: Corrida del día
 
 on:
@@ -34,10 +35,12 @@ jobs:
       chain: dar
 
   # Runs even if a scrape failed; only a cancelled run skips it.
+  # issues: write is the ceiling for deploy.yml's notify job (the deploy job itself stays read-only).
   deploy:
     needs: [carrefour, coto, dar]
     if: ${{ !cancelled() }}
     permissions:
       contents: read
+      issues: write
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
