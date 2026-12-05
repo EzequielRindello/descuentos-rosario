@@ -334,7 +334,8 @@ function renderList(rows) {
       actions.append(link);
     }
     actions.append(saveButton(key, name));
-    item.append(el('div', 'card-body', el('h3', 'card-name', name), el('p', 'card-chain', chainName), priceLine, tags, historyNote, otherNote, actions));
+    const chainNote = CHAIN_NOTES[key.split(':')[0]];
+    item.append(el('div', 'card-body', el('h3', 'card-name', name), el('p', 'card-chain', chainName + (chainNote ? ' · ' + chainNote : '')), priceLine, tags, historyNote, otherNote, actions));
     list.append(item);
   }
   return list;
@@ -358,7 +359,7 @@ function promoKind(row) {
   return row[5] ? 'rebaja' : '';
 }
 
-// The "Categoría" select is missing on DAR's page and before the data has categories.
+// The "Categoría" select is missing on DAR's and La Gallega's pages and before the data has categories.
 function categorySelect() {
   return $('#f-cat');
 }
@@ -730,8 +731,12 @@ async function renderResults(filters, results) {
     note.textContent = 'DAR no publica precio anterior: no aparece al filtrar por descuento.';
     parts.push(note);
   }
-  if (filters.cat && chains.has('dar')) {
-    parts.push(el('p', 'results-hint', 'DAR no publica categorías: no aparece al filtrar por categoría. Buscalo por nombre.'));
+  // Chains that publish no categories: their offers never match a category filter.
+  const noCategories = ['dar', 'lagallega'].filter((id) => chains.has(id)).map(chainOf);
+  if (filters.cat && noCategories.length) {
+    const who = noCategories.join(' y ');
+    const verb = noCategories.length > 1 ? 'no publican' : 'no publica';
+    parts.push(el('p', 'results-hint', who + ' ' + verb + ' categorías: no aparece' + (noCategories.length > 1 ? 'n' : '') + ' al filtrar por categoría. Buscalo por nombre.'));
   }
   // How to see the same price on each chain's site, for the chains in the shown results (a chain
   // page already says it above the form).
@@ -740,7 +745,9 @@ async function renderResults(filters, results) {
     if (shownChains.has(box.value) && box.dataset.hint) {
       const hint = document.createElement('p');
       hint.className = 'results-hint';
-      hint.textContent = box.dataset.name + ': ' + box.dataset.hint.charAt(0).toLowerCase() + box.dataset.hint.slice(1);
+      // "Coto: es el precio de...", unless the hint already starts with the chain's name.
+      const text = box.dataset.hint;
+      hint.textContent = text.startsWith(box.dataset.name) ? text : box.dataset.name + ': ' + text.charAt(0).toLowerCase() + text.slice(1);
       parts.push(hint);
     }
   }
@@ -814,7 +821,9 @@ function syncSavedCount() {
   $('#guardados-texto').textContent = count ? 'Tus guardados (' + count + ')' : 'Tus guardados';
 }
 
-const CHAIN_NAMES = { carrefour: 'Carrefour', coto: 'Coto', dar: 'DAR' };
+const CHAIN_NAMES = { carrefour: 'Carrefour', coto: 'Coto', dar: 'DAR', jumbo: 'Jumbo', lagallega: 'La Gallega' };
+// Next to the chain name when its prices are not Rosario's. Same text as `chain_note` in site.rs.
+const CHAIN_NOTES = { jumbo: 'precio de Buenos Aires' };
 
 function chainOf(key) {
   const id = key.split(':')[0];
@@ -960,7 +969,7 @@ function writeTicks(ticks) {
 }
 
 // Position of each category in the "Categoría" select (the order of config/stores.toml), so the
-// list follows the store's aisles more or less. DAR has no categories: its items go by name.
+// list follows the store's aisles more or less. DAR and La Gallega have no categories: their items go by name.
 function categoryRank() {
   const rank = new Map();
   const select = categorySelect();

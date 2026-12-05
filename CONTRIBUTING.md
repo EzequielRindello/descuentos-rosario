@@ -28,7 +28,7 @@ Para trabajar en la web no hace falta scrapear: `build` usa los datos que ya est
 El proyecto lee webs públicas de empresas que no lo pidieron. Para que pueda seguir haciéndolo, cualquier cambio en los scrapers tiene que respetar esto:
 
 - **User-Agent identificable**, el de `config/stores.toml`. Nunca hacerse pasar por un navegador.
-- **Respetar `robots.txt`.** Si un sitio bloquea sus páginas de ofertas, no se lee (por eso La Gallega no está).
+- **Respetar `robots.txt`.** Si un sitio bloquea sus páginas de ofertas, no se lee. Las excepciones las decide el mantenedor y quedan en Decisiones de `STATUS.md`.
 - **Una corrida por día**, con pausa entre requests y sin paralelismo agresivo.
 - **Nada de keys ni tokens sacados de las páginas** para usar APIs privadas. Solo lo que el sitio sirve en público.
 - **Si una cadena pide que dejemos de mostrar sus datos, se saca.**
@@ -38,7 +38,7 @@ El proyecto lee webs públicas de empresas que no lo pidieron. Para que pueda se
 1. Revisá su `robots.txt` y sus términos de uso, y anotá en el issue de dónde salen los precios (API pública, HTML, etc.) y para qué sucursal de Rosario son.
 2. Sumá la variante en `Chain` (`src/model.rs`) y su sección en `config/stores.toml` y `src/config.rs`.
 3. Escribí el scraper en `src/scrapers/<cadena>.rs` y registralo en `src/scrapers/mod.rs` y en `src/main.rs`.
-4. Guardá una respuesta real en `tests/fixtures/` y testeá el parseo contra ese archivo, como hacen los scrapers de Carrefour, Coto y DAR. Los tests no usan la red.
+4. Guardá una respuesta real en `tests/fixtures/` y testeá el parseo contra ese archivo, como hacen los scrapers de las otras cadenas. Los tests no usan la red.
 5. Documentá la fuente en `docs/context.md`: endpoint, parámetros, campos que se usan y cualquier cosa rara que hayas encontrado.
 
 ## Pull requests

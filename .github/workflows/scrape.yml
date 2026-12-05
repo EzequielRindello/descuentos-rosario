@@ -1,4 +1,4 @@
-# Plantilla que usan scrape-carrefour.yml, scrape-coto.yml y scrape-dar.yml (no se corre sola).
+# Plantilla que usan los scrape-<cadena>.yml y daily.yml (no se corre sola).
 # Scrapea una cadena, guarda sus datos en el repo y abre un issue si falló. No publica: eso es deploy.yml.
 name: Scrape (plantilla)
 
@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       chain:
-        description: "carrefour, coto o dar"
+        description: "carrefour, coto, dar, jumbo o lagallega"
         required: true
         type: string
 
@@ -44,7 +44,7 @@ jobs:
         id: scrape
         run: cargo run --release -- scrape --only "$CHAIN"
 
-      # The three chain workflows can run at the same time, so the push retries on top of the
+      # The chain workflows can run at the same time, so the push retries on top of the
       # latest main. Only this chain's file is committed, and run.json is rebuilt from main's copy
       # plus this chain's entry, so another chain's result is never overwritten.
       - name: Guardar datos
@@ -62,7 +62,7 @@ jobs:
                   '.generated_at = $ours[0].generated_at | .chains[$c] = $ours[0].chains[$c]' \
               > data/run.json
             git add "data/offers/$CHAIN.json" data/run.json
-            # Bank promos (Carrefour and Coto; DAR has none).
+            # Bank promos (Carrefour and Coto; the other chains have none).
             if [ -f "data/promos/$CHAIN.json" ]; then git add "data/promos/$CHAIN.json"; fi
             if git diff --cached --quiet; then
               echo "Sin cambios en los datos."

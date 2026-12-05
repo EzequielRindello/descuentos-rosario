@@ -10,5 +10,5 @@ Antes de hacer cualquier cosa, leé `STATUS.md` (estado, decisiones, tareas) y `
 - Comandos para compilar, testear y scrapear: sección "Cómo correrlo" de `STATUS.md`.
 - Un bot commitea `data/` en `main` cada vez que se corre un scrape: hacé `git pull` antes de empezar. No edites `data/` a mano.
 - Publicar (`wrangler deploy`), disparar un workflow o tocar secrets de GitHub/Cloudflare: pedir OK antes.
-- Cortesía con los sitios: User-Agent identificable, respetar `robots.txt`, nunca hacerse pasar por un navegador ni usar keys sacadas de las páginas.
+- Cortesía con los sitios: User-Agent identificable, respetar `robots.txt` (salvo las excepciones que decidió el mantenedor, en Decisiones de `STATUS.md`), nunca hacerse pasar por un navegador ni usar keys sacadas de las páginas.
 - Sin rutas locales ni datos personales en el repo: hoy es privado, pero se hace público al lanzar el MVP.

@@ -1,4 +1,4 @@
-# Corrida del día completa: scrapea las tres cadenas a la vez y publica.
+# Corrida del día completa: scrapea las cinco cadenas a la vez y publica.
 # La dispara todos los días a las 12:00 (hora argentina) el Worker de cron/ (no usa el cron de
 # GitHub, que salía horas tarde). También se puede correr a mano desde Actions.
 # Si una cadena falla, las otras siguen y se publica igual: la que falló sale sin ofertas y abre
@@ -34,10 +34,20 @@ jobs:
     with:
       chain: dar
 
+  jumbo:
+    uses: ./.github/workflows/scrape.yml
+    with:
+      chain: jumbo
+
+  lagallega:
+    uses: ./.github/workflows/scrape.yml
+    with:
+      chain: lagallega
+
   # Runs even if a scrape failed; only a cancelled run skips it.
   # issues: write is the ceiling for deploy.yml's notify job (the deploy job itself stays read-only).
   deploy:
-    needs: [carrefour, coto, dar]
+    needs: [carrefour, coto, dar, jumbo, lagallega]
     if: ${{ !cancelled() }}
     permissions:
       contents: read

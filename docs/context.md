@@ -2,7 +2,7 @@
 
 Referencia técnica del proyecto: stack, reglas y cómo se lee cada fuente. Dónde estamos, qué falta y las decisiones tomadas están en `STATUS.md` (raíz del repo). El brief (`docs/brief.md`) explica el porqué.
 
-Última actualización: 21/11/2026.
+Última actualización: 05/12/2026.
 
 ## Stack
 
@@ -13,7 +13,7 @@ Referencia técnica del proyecto: stack, reglas y cómo se lee cada fuente. Dón
 | Frontend | HTML generado por Rust + JS plano, sin framework ni bundler |
 | PWA | `manifest.webmanifest` + `sw.js` |
 | Hosting | Cloudflare Workers con static assets, `wrangler deploy` |
-| Corrida diaria | GitHub Actions: `daily.yml` scrapea las tres cadenas y publica; lo dispara a las 12:00 (hora argentina) el Worker `ofertas-rosario-cron` (`cron/`, Cron Trigger `0 15 * * *` UTC, llama a la API `workflow_dispatch` con un token fine-grained). A mano siguen un workflow de scrape por cadena (`scrape-<cadena>.yml`, commitea su archivo de `data/`) y uno de deploy (`deploy.yml`: genera `dist/` desde `main` y hace `wrangler deploy` con token de API) |
+| Corrida diaria | GitHub Actions: `daily.yml` scrapea las cinco cadenas y publica; lo dispara a las 12:00 (hora argentina) el Worker `ofertas-rosario-cron` (`cron/`, Cron Trigger `0 15 * * *` UTC, llama a la API `workflow_dispatch` con un token fine-grained). A mano siguen un workflow de scrape por cadena (`scrape-<cadena>.yml`, commitea su archivo de `data/`) y uno de deploy (`deploy.yml`: genera `dist/` desde `main` y hace `wrangler deploy` con token de API) |
 | Avisos | Web Push (VAPID, RFC 8292) sin contenido desde el Worker `ofertas-rosario-cron` (`cron/src/push.js`): `POST /suscripcion` (`endpoint`, `saved`, `onOffer`), `POST /baja`, `POST /novedades` (lo que volvió, para el texto de la notificación), solo desde el origen del sitio. KV `SUBSCRIPTIONS`: clave `sub:` + SHA-256 del endpoint; valor `endpoint`, `saved`, `onOffer`, `lastReturned`. Cron `30 15 * * *` UTC (12:30): lee `/datos/buscar.json` publicado y avisa a quien tenga un guardado en oferta que antes no estaba; 404/410 del servicio de push borra la suscripción. Endpoints aceptados: FCM, Mozilla, Apple y Windows. El sitio toma `push_url` y `vapid_public_key` de `config/site.toml` (CSP `connect-src` y `__PUSH_URL__` de `sw.js` se arman en el build) |
 | Tests | `cargo test` con respuestas de muestra guardadas; `node --test cron/` para el Worker |
 
@@ -23,11 +23,11 @@ Entorno de desarrollo: Rust estable (probado con 1.99.1) en Linux; en Windows, W
 
 - `data/offers/<cadena>.json`: un array con un objeto `Offer` por línea, ordenado por `id`. Así el commit diario solo muestra cambios reales de precio.
 - Los precios van en **centavos** (`price`, `list_price`), enteros, para evitar errores de redondeo.
-- Campos de `Offer`: `chain`, `store`, `id` (id propio de la cadena), `ean`, `name`, `price`, `list_price`, `discount_pct`, `promo`, `url`, `image`, `source` (`web`), `category` (id de categoría del sitio; no está en DAR ni en los datos anteriores a v0.1.1).
-- Categorías: las define `[[categories]]` en `config/stores.toml` (id, nombre y de dónde sale en cada cadena). Se asignan al scrapear: Carrefour por el slug de categoría que se está leyendo (si un producto sale en dos, gana el primero de `carrefour.categories`); Coto por `allAncestors.displayName`, que es un conjunto de nombres sin orden (sección, subcategorías y "CotoDigital"): primero se buscan subcategorías (`coto`), después secciones (`coto_section`), y gana la primera categoría de la lista que coincide. Coto avisa en el log cuántas ofertas quedaron sin categoría. Árbol de Coto revisado el 21/11/2026: secciones Almacén, Bebidas, Frescos, Congelados, Limpieza y Perfumería (más las excluidas); "Galletitas" está dentro de "Panaderia" y "Hamburguesas y Milanesas" dentro de Congelados. DAR no publica categorías en su listado.
+- Campos de `Offer`: `chain`, `store`, `id` (id propio de la cadena), `ean`, `name`, `price`, `list_price`, `discount_pct`, `promo`, `url`, `image`, `source` (`web`), `category` (id de categoría del sitio; no está en DAR, La Gallega ni en los datos anteriores a v0.1.1).
+- Categorías: las define `[[categories]]` en `config/stores.toml` (id, nombre y de dónde sale en cada cadena). Se asignan al scrapear: Carrefour por el slug de categoría que se está leyendo (si un producto sale en dos, gana el primero de `carrefour.categories`); Coto por `allAncestors.displayName`, que es un conjunto de nombres sin orden (sección, subcategorías y "CotoDigital"): primero se buscan subcategorías (`coto`), después secciones (`coto_section`), y gana la primera categoría de la lista que coincide. Coto avisa en el log cuántas ofertas quedaron sin categoría. Árbol de Coto revisado el 21/11/2026: secciones Almacén, Bebidas, Frescos, Congelados, Limpieza y Perfumería (más las excluidas); "Galletitas" está dentro de "Panaderia" y "Hamburguesas y Milanesas" dentro de Congelados. Jumbo, como Coto: por sus rutas de categoría (`categories`, "/Almacén/Desayuno y Merienda/"), primero las subcategorías (`jumbo`) y después el departamento, el primer tramo (`jumbo_section`). DAR y La Gallega no publican categorías en su listado.
 - `data/promos/<cadena>.json` (Carrefour y Coto): descuentos por banco, tarjeta o billetera, un `BankPromo` por línea, ordenado por `id`. Campos: `chain`, `id`, `discount_pct`, `title`, `payment`, `conditions`, `days` (1 = lunes ... 7 = domingo; vacío si la cadena no lo dice), `online`, `in_store`, `formats`, `valid_until` (aaaa-mm-dd), `legal`, `url`. Se leen en el scrape de cada cadena, con el mismo cliente, después de las ofertas. Si fallan (o traen 0 después de un día con promos) queda el archivo anterior y la cadena no se marca como caída. Los nombres de bancos y logos salen de `[promo_names]` en `config/stores.toml`.
 - `data/run.json`: resumen de la última corrida por cadena (`ok`, `offers`, `seconds`, `error`). Si una cadena falla (error o 0 ofertas), su archivo de ofertas del día anterior queda como está en `data/`, pero el sitio la publica vacía con un aviso (ver abajo).
-- El detector descarta `list_price` menores o iguales al precio, o más de 5 veces mayores (caso Jumbo), y calcula `discount_pct` truncado (nunca muestra más descuento que el real; 35,5% es 35, como el "35%Dto" de Coto).
+- El detector descarta `list_price` menores o iguales al precio, o más de 5 veces mayores (el `ListPrice` de Jumbo, que no es un precio anterior), y calcula `discount_pct` truncado (nunca muestra más descuento que el real; 35,5% es 35, como el "35%Dto" de Coto).
 
 ## Sitio generado (`dist/`)
 
@@ -69,7 +69,7 @@ Las plantillas (`templates/`) y los assets (`web/`) se embeben en el binario con
 
 ### Mismo producto en otra cadena
 
-`same_product` en `src/site.rs`: junta las ofertas del día por código de barras (sin ceros adelante; se descartan los de menos de 8 dígitos y los de 13 que empiezan con 2, que son códigos propios de cada súper, como los de verdulería pesada). Si el mismo código está en oferta en otra cadena, la tarjeta muestra "En Coto: $X" con link a esa oferta, "c/u llevando N" si es una promo por cantidad y "(más barato)" si allá cuesta menos; con varias ofertas del mismo código, se toma la más barata. DAR no publica EAN. En `buscar.json` es la columna 12: `[cadena, precio en centavos, url, unidades]` o `null`. El 21/11/2026 coincidían 554 productos.
+`same_product` en `src/site.rs`: junta las ofertas del día por código de barras (sin ceros adelante; se descartan los de menos de 8 dígitos y los de 13 que empiezan con 2, que son códigos propios de cada súper, como los de verdulería pesada). Si el mismo código está en oferta en otra cadena, la tarjeta muestra "En Coto: $X" con link a esa oferta, "c/u llevando N" si es una promo por cantidad y "(más barato)" si allá cuesta menos; con varias ofertas del mismo código, se toma la más barata. DAR no publica EAN, y La Gallega solo en unas pocas ofertas (su código es el EAN en los envasados y uno propio en el resto). Jumbo queda afuera de los dos lados: sus precios son de Buenos Aires. En `buscar.json` es la columna 12: `[cadena, precio en centavos, url, unidades]` o `null`. El 21/11/2026 coincidían 554 productos.
 
 ## SEO y descubrimiento por IAs
 
@@ -84,7 +84,7 @@ Las plantillas (`templates/`) y los assets (`web/`) se embeben en el binario con
 ## Reglas de cortesía con los sitios
 
 - User-Agent identificable, en `config/stores.toml`. Desde el lanzamiento (13/11/2026) es `OfertasRosario/0.1 (+https://github.com/EzequielRindello/descuentos-rosario)`. Nunca hacerse pasar por un navegador.
-- Respetar `robots.txt`.
+- Respetar `robots.txt`. Excepción decidida por el mantenedor: La Gallega (ver Decisiones en `STATUS.md`, 05/12/2026).
 - Una corrida por día, pausa entre requests, sin paralelismo agresivo.
 - No extraer keys ni tokens de las páginas para usar sus APIs privadas.
 
@@ -97,7 +97,7 @@ Las plantillas (`templates/`) y los assets (`web/`) se embeben en el binario con
 - La región cambia el precio: yerba Mañanita 1 kg a $4.589 con región y $5.749 sin región. En una muestra del 11/11/2026, 4 de 20 ofertas tenían otro precio sin región.
 - El seller `carrefourar0018` es el **Hiper Rosario Fisherton** (Av. Circunvalación 1977 bis): punto de retiro `carrefourar0018_0018PR` en `/api/checkout/pub/pickup-points?postalCode=2000&countryCode=ARG`. También atiende el retiro en Hiper Rosario Sur.
 - Ojo: el código postal de Rosario para envío a domicilio (`/api/checkout/pub/regions?country=ARG&postalCode=2000`) da **otra región**, con vendedores de otras ciudades (Hiper Merlo, Market Palomar...). Quien entra a la web con su CP puede ver otro precio; para ver el nuestro hay que elegir retiro en Hiper Rosario Fisherton. La web no toma `regionId` por URL (se guarda en una cookie), así que el link a la cadena no puede fijarla.
-- Imágenes: `items[0].images[0].imageUrl`, en `carrefourar.vtexassets.com`. Coto: `product.mediumImage.url`, en `static.cotodigital3.com.ar`. DAR: `Fotos/Articulos/<codigo>.jpg` en su propio servidor. Se guardan en `image`. Las páginas muestran una miniatura de Carrefour (`/ids/<id>-160-160/`) y de Coto y DAR (la foto tal cual: la de DAR es de 280 px y pesa 3 a 12 KB), cargada desde la cadena con carga diferida. Si una foto da error, `app.js` la saca y la tarjeta queda sin foto. Los dominios están en la CSP de `web/_headers` y en `thumbnail()` de `src/site.rs`: si cambian, tocar los dos.
+- Imágenes: `items[0].images[0].imageUrl`, en `carrefourar.vtexassets.com`. Coto: `product.mediumImage.url`, en `static.cotodigital3.com.ar`. DAR: `Fotos/Articulos/<codigo>.jpg` en su propio servidor. Jumbo: igual que Carrefour, en `jumboargentinaio.vtexassets.com`. La Gallega: `Fotos/Articulos/<codigo>.jpg` en su servidor. Se guardan en `image`. Las páginas muestran una miniatura de Carrefour y Jumbo (`/ids/<id>-160-160/`) y de Coto, DAR y La Gallega (la foto tal cual: la de DAR es de 280 px y pesa 3 a 12 KB), cargada desde la cadena con carga diferida. Si una foto da error, `app.js` la saca y la tarjeta queda sin foto. Los dominios están en la CSP de `web/_headers` y en `thumbnail()` de `src/site.rs`: si cambian, tocar los dos.
 - Categorías de súper (de `/api/catalog_system/pub/category/tree/1`): `almacen`, `desayuno-y-merienda`, `bebidas`, `lacteos-y-productos-frescos`, `carnes-y-pescados`, `frutas-y-verduras`, `panaderia`, `congelados`, `limpieza`, `perfumeria-y-farmacia`, `mundo-bebe`, `mascotas`.
 - Por producto: `productName`, `items[0].ean`, `items[0].sellers[0].commertialOffer.{Price, ListPrice, AvailableQuantity}`. Descuento = 1 − Price / ListPrice.
 - Se pagina hasta que el descuento llega a 0. Sin `hideUnavailableItems` aparecen primero productos sin stock con precio 0.
@@ -139,6 +139,27 @@ Las plantillas (`templates/`) y los assets (`web/`) se embeben en el binario con
 - Detalle por producto en `Detalle.asp?Pr=<codigo>&P=1` (sin revisar).
 - Promos bancarias (revisado el 13/11/2026): el link "Promociones Bancarias" del pie hace `POST /Login.asp` con `TM=PT&Crit=`, y esa página carga `PromosTar.asp`. Son solo imágenes (`Fotos/Promos/<n>-<Banco>_<fecha>.jpg`: Naranja, Credicoop, Municipal, MODO y Patagonia el 13/11), sin día, % ni tope en texto. No se puede leer sin OCR.
 
+### Jumbo (VTEX Intelligent Search, revisado el 05/12/2026)
+
+- **No tiene precios de Rosario.** Jumbo no vende online en Rosario: `/api/checkout/pub/pickup-points` no devuelve nada cerca (ni para CABA: el endpoint no sirve en Jumbo) y `/api/checkout/pub/regions` da error para cualquier código postal. Cada sucursal es un canal de venta (`sc`) con su vendedor (`sc=32` Martínez, `sc=33` `jumboargentinad061`, `sc=34` Córdoba 700; del 35 en adelante, vacíos) y ninguno es Rosario. Se lee el catálogo por defecto (el de la web sin elegir sucursal) y el sitio avisa que son precios de Buenos Aires (`hint`, la marca "precio de Buenos Aires" en cada tarjeta y una pregunta frecuente). La sucursal física es Jumbo Portal Rosario.
+- Endpoint: el mismo de Carrefour, con dos filtros en la ruta: `GET https://www.jumbo.com.ar/api/io/_v/api/intelligent-search/product_search/category-1/<departamento>/productClusterIds/<colección>?query=&count=50&page=N&hideUnavailableItems=true`.
+- `Price` es el precio normal. `ListPrice` no es un precio anterior (es unas 100 veces el precio, o el precio sin IVA por 100) y `Teasers` viene vacío. La simulación de carrito (`/api/checkout/pub/orderForms/simulation?sc=32`) tampoco aplica las promos.
+- Las ofertas son de segunda unidad y la web las muestra como un sello ("100%", "70%", "50%", campaña "Jumbo al 100"). Cada sello es una colección (`clusterHighlights`): `66925` = `JUMBO_rpatmpcheck100` (100%: 2x1), `66926` = `rpatmpcheck70`, `66928` = `rpatmpcheck50`. Las `rpacpaycheck` (`66923`, `66924`) son las mismas pagando con Cencopay y no se leen. Los ids van en `[[jumbo.promos]]` de `config/stores.toml`: si Jumbo los cambia, el scrape trae 0 ofertas y falla (control de caídas). Se encuentran viendo las `productClusters` de un producto con el sello.
+- Se guarda como Coto: `price` = precio por unidad llevando 2 (normal × (200 − %) / 200), `list_price` = precio normal, `promo` = "2x1 (Llevando 2)" o "70% 2da (Llevando 2)". Si un producto está en dos colecciones, gana la promo más grande.
+- Departamentos de súper (de `/api/catalog_system/pub/category/tree/1`): `almacen`, `bebidas`, `frutas-y-verduras`, `carnes`, `pescados-y-mariscos`, `quesos-y-fiambres`, `lacteos`, `congelados`, `panaderia-y-pasteleria`, `rotiseria`, `perfumeria`, `limpieza`, `mascotas`, `mundo-bebe`. Afuera: Hogar y textil, Tiempo Libre, Electro, Felices Fiestas y similares (en el 70% y el 50% son más de la mitad de la colección).
+- Por producto: `productId`, `productName`, `linkText` (URL `https://www.jumbo.com.ar/<linkText>/p`), `categories`, `items[0].ean`, `items[0].images[0].imageUrl`, `items[0].sellers[0].commertialOffer.{Price, AvailableQuantity}`.
+- Primera corrida (05/12/2026): 4.140 ofertas en 42 consultas de departamento por colección, ~3,5 min. Precios revisados contra la web (galletitas Chocolinas $2.824, cerveza Brahma 340 cc $1.950).
+- `robots.txt` no bloquea `/api/`.
+
+### La Gallega (ASP clásico, revisado el 05/12/2026)
+
+- Misma plataforma que DAR (Interdatos): `index.asp` redirige a `login.asp` (la home) y abre la sesión (`ASPSESSIONID...`). TLS moderno: anda con rustls, no necesita OpenSSL.
+- Su `robots.txt` dice `Disallow: /*?`, que abarca todas las páginas de ofertas. Se lee igual por decisión del mantenedor (ver Decisiones en `STATUS.md`), con las mismas reglas que el resto: una vez por día, pausa de 1 s y User-Agent con la URL del repo.
+- Ofertas: `GET /productosnl.asp?TM=CM` (lo que hace el menú "Ofertas", `EnvioForm('CM')` en `scripts/Functions.js`), y las páginas siguientes `GET /productosnl.asp?pg=N&nl=&TM=CM`. 20 por página (el combo `cantProd` guarda otra cantidad en la cookie `cantP`, hasta 50). "1 de 119" dice cuántas páginas hay.
+- Por producto (`li.cuadProd`): nombre en `.desc`; precio en `.precio`: o un solo precio (`.izq`), o el normal tachado (`.izqdes`) y el de oferta (`.der`). El 05/12/2026, 2.316 de 2.325 ofertas tenían precio anterior. Código en `PCompra('<codigo>')`: EAN de 13 dígitos en algunos envasados y un código propio en el resto. Foto en `Fotos/Articulos/<codigo>.jpg`, detalle en `productosdet.asp?Pr=<codigo>&P=1` (sirve de link).
+- No hay categorías en el listado de ofertas.
+- Primera corrida (05/12/2026): 2.324 ofertas en 119 páginas, ~2 min. Precio revisado contra la web (desodorante Rexona: $4.649, antes $5.467).
+
 ### Promos por banco y medio de pago (revisado el 13/11/2026)
 
 Implementado en v0.1.1 (`src/scrapers/promos.rs`, fixtures en `tests/fixtures/*_promos.json`). Revisado de nuevo el 21/11/2026: Carrefour 31 vigentes (quedan 23), Coto 37 digitales y 49 de sucursal (quedan 30 tras unir repetidas). Filtros: solo las que tienen %; en Carrefour, si el texto lista provincias ("provincia(s) de", "válido para tiendas de") tiene que nombrar Santa Fe o Rosario (la dirección de la empresa en CABA no cuenta); en Coto, afuera las de CABA ("porteña", "CABA", "Ciudad Autónoma"). Riesgo conocido: un legal que nombre al "Banco de la Provincia de Buenos Aires" en una promo nacional queda afuera. Coto: la misma promo online y en sucursal se une en una; el prefijo "Exclusivo en sucursales." se saca del título; los días vienen con `id` 1 = domingo ... 7 = sábado. Carrefour: `active_to` es la medianoche UTC en que termina, así que el último día es el anterior en hora argentina. Por producto no vienen: `product.dtoDescuentosMediosPago` de Coto solo trae cuotas sin interés (40 de 600 productos, "pagando con todas las tarjetas").
@@ -158,7 +179,6 @@ Implementado en v0.1.1 (`src/scrapers/promos.rs`, fixtures en `tests/fixtures/*_
 
 ### Descartadas
 
-- **La Gallega**: bloqueada por `robots.txt`.
 - **Coto API nueva**: requiere key.
 - **Todo Chen**: sin web.
 

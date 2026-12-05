@@ -51,6 +51,48 @@ enabled = true
 store = "DAR"
 hint = "Es el precio de la tienda online de DAR. Sus ofertas no tienen página propia, así que no hay enlace."
 
+[jumbo]
+enabled = true
+store = "Jumbo (tienda online)"
+# Jumbo no vende online en Rosario: estos precios son los de su web, que son los de Buenos Aires.
+# El aviso se muestra junto a sus ofertas.
+hint = "Jumbo no vende por internet en Rosario: estos son los precios de su web, que son los de Buenos Aires, y en el Jumbo del Portal Rosario pueden ser otros. Tomalos como referencia."
+# Departamentos de supermercado (slugs de /api/catalog_system/pub/category/tree/1).
+categories = [
+  "almacen",
+  "bebidas",
+  "frutas-y-verduras",
+  "carnes",
+  "pescados-y-mariscos",
+  "quesos-y-fiambres",
+  "lacteos",
+  "congelados",
+  "panaderia-y-pasteleria",
+  "rotiseria",
+  "perfumeria",
+  "limpieza",
+  "mascotas",
+  "mundo-bebe",
+]
+# Las ofertas de Jumbo son de segunda unidad ("Jumbo al 100%, 70% y 50%"): cada una es una
+# colección de productos. Si Jumbo cambia los números de colección, el scrape trae 0 y falla.
+[[jumbo.promos]]
+cluster = "66925"
+second_unit_pct = 100
+
+[[jumbo.promos]]
+cluster = "66926"
+second_unit_pct = 70
+
+[[jumbo.promos]]
+cluster = "66928"
+second_unit_pct = 50
+
+[lagallega]
+enabled = true
+store = "La Gallega"
+hint = "Es el precio de la tienda online de La Gallega. Algunas ofertas muestran el precio anterior y otras solo el precio final."
+
 # Descuentos por banco (página /bancos/): nombre que se muestra para cada banco, tarjeta o
 # billetera. La clave es lo que manda la cadena: en Coto el archivo del logo (es lo único que dice
 # el banco), en Carrefour el nombre del banco o tarjeta. Los que no están se muestran con la clave
@@ -88,7 +130,8 @@ hint = "Es el precio de la tienda online de DAR. Sus ofertas no tienen página p
 #   producto sale en dos, gana la que está antes en esa lista).
 # - Coto, por los nombres de sus categorías (allAncestors.displayName, tal cual los escribe Coto,
 #   con o sin tilde): primero las subcategorías (coto), después la sección entera (coto_section).
-# - DAR no publica categorías: sus ofertas se encuentran buscando por texto.
+# - Jumbo, igual que Coto: primero las subcategorías (jumbo), después el departamento (jumbo_section).
+# - DAR y La Gallega no publican categorías: sus ofertas se encuentran buscando por texto.
 # El id va en los datos y en la URL (?categoria=carnes): no cambiarlo sin avisar.
 [[categories]]
 id = "carnes"
@@ -96,12 +139,14 @@ name = "Carnes y pescados"
 carrefour = ["carnes-y-pescados"]
 # Carne, pollo y pescado sin elaborar. Hamburguesas, milanesas y rebozados van en Congelados, como en Carrefour.
 coto = ["Carniceria", "Aves", "Pescaderia"]
+jumbo_section = ["Carnes", "Pescados y Mariscos"]
 
 [[categories]]
 id = "frutas-y-verduras"
 name = "Frutas y verduras"
 carrefour = ["frutas-y-verduras"]
 coto = ["Frutas y Verduras"]
+jumbo_section = ["Frutas y Verduras"]
 
 [[categories]]
 id = "lacteos"
@@ -109,12 +154,14 @@ name = "Lácteos y frescos"
 carrefour = ["lacteos-y-productos-frescos"]
 coto = ["Lácteos", "Quesos", "Fiambres", "Huevos", "Pastas Frescas y Tapas", "Comidas Elaboradas", "Comidas Refrigeradas"]
 coto_section = ["Frescos"]
+jumbo_section = ["Lácteos", "Quesos y Fiambres", "Rotiseria"]
 
 [[categories]]
 id = "almacen"
 name = "Almacén"
 carrefour = ["almacen"]
 coto_section = ["Almacén"]
+jumbo_section = ["Almacén"]
 
 [[categories]]
 id = "desayuno"
@@ -122,44 +169,52 @@ name = "Desayuno y merienda"
 carrefour = ["desayuno-y-merienda"]
 # "Galletitas" está dentro de "Panaderia" en Coto; como esta categoría va antes, gana acá (como en Carrefour).
 coto = ["Infusiones", "Cereales", "Endulzantes", "Mermeladas y Dulces", "Leche en Polvo", "Galletitas"]
+jumbo = ["Desayuno y Merienda"]
 
 [[categories]]
 id = "panaderia"
 name = "Panadería"
 carrefour = ["panaderia"]
 coto = ["Panaderia"]
+jumbo_section = ["Panaderia y Pasteleria"]
 
 [[categories]]
 id = "bebidas"
 name = "Bebidas"
 carrefour = ["bebidas"]
 coto_section = ["Bebidas"]
+jumbo_section = ["Bebidas"]
 
 [[categories]]
 id = "congelados"
 name = "Congelados"
 carrefour = ["congelados"]
 coto_section = ["Congelados"]
+jumbo_section = ["Congelados"]
 
 [[categories]]
 id = "limpieza"
 name = "Limpieza"
 carrefour = ["limpieza"]
 coto_section = ["Limpieza"]
+jumbo_section = ["Limpieza"]
 
 [[categories]]
 id = "perfumeria"
 name = "Perfumería y farmacia"
 carrefour = ["perfumeria-y-farmacia"]
 coto_section = ["Perfumería"]
+jumbo_section = ["Perfumería"]
 
 [[categories]]
 id = "bebes"
 name = "Bebés"
 carrefour = ["mundo-bebe"]
 coto = ["Alimento de Bebés y Niños", "Pañales y Productos para Incontinencia", "Cuidado del Bebé y la Mamá"]
+jumbo_section = ["Mundo Bebe"]
 
 [[categories]]
 id = "mascotas"
 name = "Mascotas"
 carrefour = ["mascotas"]
+jumbo_section = ["Mascotas"]

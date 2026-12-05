@@ -1,0 +1,90 @@
+{
+ "products": [
+  {
+   "productId": "417209",
+   "productName": "Galletitas Sabor Chocolate 250 Grs Chocolinas",
+   "linkText": "galletitas-chocolinas-x250g-2",
+   "categories": [
+    "/Almacén/Desayuno y Merienda/Galletitas Dulces/",
+    "/Almacén/Desayuno y Merienda/",
+    "/Almacén/"
+   ],
+   "items": [
+    {
+     "ean": "7790040143234",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/814283/Galletitas-Chocolinas-X250g-1-1008715.jpg?v=638452605691770000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 2824,
+        "ListPrice": 233388,
+        "AvailableQuantity": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "productId": "394591",
+   "productName": "Aceite de Oliva Extra Virgen 500 Ml Cocinero",
+   "linkText": "aceite-de-oliva-cocinero-extra-virgen-x500cc",
+   "categories": [
+    "/Almacén/Aceites y Vinagres/Aceites Especiales/",
+    "/Almacén/Aceites y Vinagres/",
+    "/Almacén/"
+   ],
+   "items": [
+    {
+     "ean": "7790070265098",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/782783/Aceite-De-Oliva-Cocinero-Extra-Virgen-X500cc-1-958444.jpg?v=638203881783770000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 15000,
+        "ListPrice": 1239669,
+        "AvailableQuantity": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "productId": "3080744",
+   "productName": "Vodka Skyy Infusions Sabor Frambuesa 700 Ml",
+   "linkText": "vodka-infusions-rasberry-700ml-skyy",
+   "categories": [
+    "/Bebidas/Vodka ll/",
+    "/Bebidas/"
+   ],
+   "items": [
+    {
+     "ean": "7791200200866",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/890219/Vodka-Infusions-Rasberry-700ml-Skyy-2-1051212.jpg?v=638985801714070000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 15000,
+        "ListPrice": 1239669,
+        "AvailableQuantity": 0
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
