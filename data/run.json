@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:05:23-03:00",
+  "generated_at": "2026-12-06T12:05:38-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -14,10 +14,10 @@
       "error": null
     },
     "dar": {
-      "ok": true,
-      "offers": 284,
-      "seconds": 22,
-      "error": null
+      "ok": false,
+      "offers": 0,
+      "seconds": 102,
+      "error": "error sending request for url (https://www.darentucasa.com.ar/index.asp): client error (Connect): tcp connect error: Connection timed out (os error 110)"
     }
   }
 }
