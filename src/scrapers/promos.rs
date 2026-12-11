@@ -2,7 +2,7 @@
 //!
 //! Both chains publish them nationwide, with no region field: promos for other provinces are
 //! dropped by their text. Installment-only promos (no percentage) are dropped too. DAR only
-//! publishes them as images.
+//! publishes them as images; Jumbo and La Gallega are not read (yet).
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
@@ -49,7 +49,7 @@ pub async fn scrape(chain: Chain, names: &BTreeMap<String, String>, http: &Http)
     let promos = match chain {
         Chain::Carrefour => carrefour(names, http).await?,
         Chain::Coto => coto(names, http).await?,
-        Chain::Dar => return Ok(None),
+        Chain::Dar | Chain::Jumbo | Chain::LaGallega => return Ok(None),
     };
     Ok(Some(promos))
 }

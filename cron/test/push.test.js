@@ -15,7 +15,7 @@ test('only https endpoints of known push services are accepted', () => {
 });
 
 test('saved keys are filtered, deduplicated and capped', () => {
-  assert.deepEqual(cleanKeys(['coto:prod1', 'coto:prod1', 'carrefour:42', 'jumbo:1', 'coto:', '<script>', 7]), ['coto:prod1', 'carrefour:42']);
+  assert.deepEqual(cleanKeys(['coto:prod1', 'coto:prod1', 'carrefour:42', 'jumbo:417209', 'lagallega:26622', 'otra:1', 'coto:', '<script>', 7]), ['coto:prod1', 'carrefour:42', 'jumbo:417209', 'lagallega:26622']);
   assert.equal(cleanKeys(Array.from({ length: 500 }, (_, i) => `dar:${i}`)).length, 300);
   assert.deepEqual(cleanKeys('coto:1'), []);
 });

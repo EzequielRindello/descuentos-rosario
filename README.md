@@ -2,7 +2,7 @@
 
 Las ofertas de los supermercados de Rosario, todos los días, en un solo lugar.
 
-Una vez por día se revisan las webs de **Coto**, **Carrefour** y **DAR** y se juntan las ofertas del día con precio de Rosario: precio de oferta contra precio normal, y promos tipo 2x1 o 70% en la segunda unidad.
+Una vez por día se revisan las webs de **Coto**, **Carrefour**, **DAR**, **Jumbo** y **La Gallega** y se juntan las ofertas del día con precio de Rosario: precio de oferta contra precio normal, y promos tipo 2x1 o 70% en la segunda unidad. Jumbo es la excepción: no vende por internet en Rosario, así que sus precios son los de su web (Buenos Aires) y sirven como referencia.
 
 - **Sin registrarte:** entrás y mirás.
 - **Instalable en el celu** como una app, y funciona sin señal adentro del súper.
@@ -31,7 +31,7 @@ Queda un ícono como cualquier app. La última versión que abriste se puede ver
 
 Las ofertas del día se pueden descargar desde la web, en [`/datos/`](https://ofertas-rosario.rindelloezequiel.workers.dev/datos/): un JSON por cadena y un CSV con todas. También están en este repo, en [`data/offers/`](data/offers/), con el historial de cada día en los commits ([`data/run.json`](data/run.json) dice si alguna cadena no se pudo leer en la última corrida). Los precios están en centavos. Se pueden reutilizar tal cual y sin garantías: las marcas, los nombres de productos y las fotos siguen siendo de sus dueños, y quien use los datos es responsable de cómo lo hace ([términos](https://ofertas-rosario.rindelloezequiel.workers.dev/terminos/)).
 
-Los precios salen de las webs públicas de cada cadena, son informativos y pueden no coincidir con el de la góndola. Es un proyecto independiente, sin relación con Coto, Carrefour ni DAR.
+Los precios salen de las webs públicas de cada cadena, son informativos y pueden no coincidir con el de la góndola. Es un proyecto independiente, sin relación con Coto, Carrefour, DAR, Jumbo ni La Gallega.
 
 ## Para quien quiera colaborar
 

@@ -26,7 +26,8 @@
 <h2>{% if c.has_list_prices or c.failed %}Mejores ofertas{% else %}Algunas ofertas{% endif %} de {{ c.name }}</h2>
 {% if c.failed %}{% include "failed.html" %}
 {% else %}<p class="lead">{{ c.store }}. {{ c.count_label }} ofertas hoy.{% if not c.has_list_prices %} Esta cadena no publica el precio anterior, así que no se puede calcular el descuento.{% endif %}</p>
-{% with offers = c.top, start = none %}{% include "offers.html" %}{% endwith %}
+{% if not c.rosario_prices and c.hint %}<p class="note">{{ c.hint }}</p>
+{% endif %}{% with offers = c.top, start = none %}{% include "offers.html" %}{% endwith %}
 <p><a class="btn" href="/{{ c.id }}/">Ver las {{ c.count_label }} ofertas de {{ c.name }}</a></p>
 {% endif %}
 </section>

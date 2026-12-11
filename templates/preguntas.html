@@ -18,13 +18,19 @@
 
 <section class="info-card">
 <h2>¿De dónde salen los precios?</h2>
-<p>De las webs públicas de cada cadena, con el precio online de una sucursal o región de Rosario:</p>
+<p>De las webs públicas de cada cadena. En casi todas es el precio online de una sucursal o región de Rosario; Jumbo es la excepción (ver la pregunta siguiente):</p>
 <ul>
 {% for c in chains %}<li>{{ c.name }}: {{ c.store }}.{% if c.hint %} {{ c.hint }}{% endif %}</li>
 {% endfor %}</ul>
 </section>
 
-<section class="info-card">
+{% if chains | selectattr("id", "equalto", "jumbo") | list %}<section class="info-card">
+<h2>¿Por qué los precios de Jumbo pueden no coincidir con los del súper?</h2>
+<p>Porque Jumbo no vende por internet en Rosario. Las otras cadenas nos dejan ver el precio de una sucursal de acá; Jumbo no, y su web muestra los precios de Buenos Aires. Por eso, en el Jumbo del Portal Rosario un producto puede costar otra cosa, o la oferta puede no estar. Tomá esos precios como referencia y fijate en la góndola. Por la misma razón, Jumbo no aparece en "mismo producto en otra cadena": compararía precios de dos ciudades.</p>
+<p>Sus ofertas son de segunda unidad ("la segunda al 70%", "2x1"): el precio que mostramos es lo que pagás por cada una llevando dos.</p>
+</section>
+
+{% endif %}<section class="info-card">
 <h2>Entré a la web de la cadena y el precio es otro, ¿por qué?</h2>
 <p>Porque algunas cadenas muestran precios distintos según la sucursal o la zona de envío que elijas en su web. Nuestros precios son los de la sucursal de Rosario que figura arriba. En Carrefour, por ejemplo, elegí retiro en Hiper Rosario Fisherton: con envío a domicilio a Rosario la web usa otra zona y algunos precios cambian. También puede pasar que el precio haya cambiado después de nuestra última actualización.</p>
 </section>
@@ -91,7 +97,7 @@
 
 {% endif %}<section class="info-card">
 <h2>¿Por qué no está mi supermercado?</h2>
-<p>Solo sumamos cadenas que publican sus precios en la web y permiten leerlos (respetamos su archivo <code>robots.txt</code>). Algunas no tienen web de precios y otras no permiten leerla de forma automática.</p>
+<p>Solo sumamos cadenas que publican sus precios en su web. Algunas no tienen web de precios, y otras la tienen armada de una forma que no podemos leer todos los días sin errores.</p>
 </section>
 
 <section class="info-card">

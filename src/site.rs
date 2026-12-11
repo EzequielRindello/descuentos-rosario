@@ -59,6 +59,8 @@ struct OfferView {
     key: String,
     name: String,
     chain_name: &'static str,
+    /// Next to the chain name when its prices are not Rosario's (Jumbo): "precio de Buenos Aires".
+    chain_note: Option<&'static str>,
     price: String,
     list_price: Option<String>,
     discount_pct: Option<u8>,
@@ -102,6 +104,8 @@ struct ChainView {
     count: usize,
     count_label: String,
     has_list_prices: bool,
+    /// Prices of a Rosario store. False for Jumbo: the home page repeats its warning (`hint`).
+    rosario_prices: bool,
     /// Some offer has a site category (never DAR): the chain page shows the "Categoría" filter.
     has_categories: bool,
     /// The last scrape of this chain failed: the site shows no offers instead of stale ones.
@@ -185,6 +189,7 @@ pub fn build(data_dir: &Path, out_dir: &Path, site: &SiteConfig, stores: &Config
         .map(|c| ChainView {
             id: c.chain.id(),
             name: c.chain.name(),
+            rosario_prices: c.chain.rosario_prices(),
             store: c.store.clone(),
             hint: c.hint.clone(),
             count: c.offers.len(),
@@ -519,6 +524,8 @@ fn load_chains(data_dir: &Path, stores: &Config, report: Option<&RunReport>) -> 
             Chain::Carrefour => (stores.carrefour.store.clone(), stores.carrefour.hint.clone()),
             Chain::Coto => (stores.coto.store.clone(), stores.coto.hint.clone()),
             Chain::Dar => (stores.dar.store.clone(), stores.dar.hint.clone()),
+            Chain::Jumbo => (stores.jumbo.store.clone(), stores.jumbo.hint.clone()),
+            Chain::LaGallega => (stores.lagallega.store.clone(), stores.lagallega.hint.clone()),
         };
         chains.push(ChainData { chain, store, hint, offers, failed });
     }
@@ -564,16 +571,18 @@ fn comparable_ean(ean: Option<&str>) -> Option<&str> {
 }
 
 /// Offer key -> the same product (same barcode) on offer today in another chain, its cheapest
-/// offer there. DAR publishes no barcodes, so this is Carrefour and Coto.
+/// offer there. DAR publishes no barcodes. Jumbo is left out on both sides: its prices are not
+/// Rosario's, so "cheaper" could be wrong.
 fn same_product(chains: &[ChainData]) -> HashMap<String, &Offer> {
+    let offers = || chains.iter().flat_map(|c| &c.offers).filter(|o| o.chain.rosario_prices());
     let mut by_ean: HashMap<(&str, Chain), &Offer> = HashMap::new();
-    for offer in chains.iter().flat_map(|c| &c.offers) {
+    for offer in offers() {
         if let Some(ean) = comparable_ean(offer.ean.as_deref()) {
             by_ean.entry((ean, offer.chain)).and_modify(|o| if offer.price < o.price { *o = offer }).or_insert(offer);
         }
     }
     let mut same = HashMap::new();
-    for offer in chains.iter().flat_map(|c| &c.offers) {
+    for offer in offers() {
         let Some(ean) = comparable_ean(offer.ean.as_deref()) else { continue };
         // The cheapest other chain, when there are several.
         let other = Chain::ALL
@@ -586,6 +595,12 @@ fn same_product(chains: &[ChainData]) -> HashMap<String, &Offer> {
         }
     }
     same
+}
+
+/// Shown next to the chain name on its offers when the prices are not the ones of Rosario. Same
+/// text as `CHAIN_NOTES` in app.js.
+fn chain_note(chain: Chain) -> Option<&'static str> {
+    (!chain.rosario_prices()).then_some("precio de Buenos Aires")
 }
 
 fn other_view(offer: &Offer, other: &Offer) -> OtherView {
@@ -606,6 +621,7 @@ fn view(offer: &Offer, extras: &Extras) -> OfferView {
         key: format!("{}:{}", offer.chain.id(), offer.id),
         name: offer.name.clone(),
         chain_name: offer.chain.name(),
+        chain_note: chain_note(offer.chain),
         price: format_ars(offer.price),
         list_price: offer.list_price.map(format_ars),
         discount_pct: offer.discount_pct,
@@ -711,22 +727,30 @@ pub(crate) fn fold(text: &str) -> String {
 const CARREFOUR_IMAGES: &str = "https://carrefourar.vtexassets.com/";
 const COTO_IMAGES: &str = "https://static.cotodigital3.com.ar/";
 const DAR_IMAGES: &str = "https://www.darentucasa.com.ar/Fotos/";
+const JUMBO_IMAGES: &str = "https://jumboargentinaio.vtexassets.com/";
+const LAGALLEGA_IMAGES: &str = "https://www.lagallega.com.ar/Fotos/";
 
 /// Small product photo shown next to an offer, loaded by the visitor's browser from the chain's
-/// image server. Carrefour gets a 160 px version (VTEX resizes on the fly: `/ids/<id>-160-160/`);
-/// Coto's "medium" and DAR's photos are already small (DAR's are 280 px, 3 to 12 KB, from its own
-/// server; lazy loading keeps the requests to what is on screen).
+/// image server. Carrefour and Jumbo get a 160 px version (VTEX resizes on the fly:
+/// `/ids/<id>-160-160/`); Coto's "medium" and DAR's and La Gallega's photos are already small
+/// (DAR's are 280 px, 3 to 12 KB, from its own server; lazy loading keeps the requests to what is
+/// on screen).
 fn thumbnail(offer: &Offer) -> Option<String> {
     let url = offer.image.as_deref()?;
     match offer.chain {
-        Chain::Carrefour if url.starts_with(CARREFOUR_IMAGES) => {
-            static IDS: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(/arquivos/ids/\d+)/").expect("valid regex"));
-            Some(IDS.replace(url, "${1}-160-160/").into_owned())
-        }
+        Chain::Carrefour if url.starts_with(CARREFOUR_IMAGES) => vtex_thumbnail(url),
+        Chain::Jumbo if url.starts_with(JUMBO_IMAGES) => vtex_thumbnail(url),
         Chain::Coto if url.starts_with(COTO_IMAGES) => Some(url.to_string()),
         Chain::Dar if url.starts_with(DAR_IMAGES) => Some(url.to_string()),
+        Chain::LaGallega if url.starts_with(LAGALLEGA_IMAGES) => Some(url.to_string()),
         _ => None,
     }
+}
+
+/// VTEX resizes on the fly: `/arquivos/ids/<id>/` -> `/arquivos/ids/<id>-160-160/`.
+fn vtex_thumbnail(url: &str) -> Option<String> {
+    static IDS: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(/arquivos/ids/\d+)/").expect("valid regex"));
+    Some(IDS.replace(url, "${1}-160-160/").into_owned())
 }
 
 /// 13400 -> "13.400".
@@ -1026,6 +1050,13 @@ mod tests {
         let dar = "https://www.darentucasa.com.ar/Fotos/Articulos/0000000000122.jpg";
         assert_eq!(thumbnail(&offer(Chain::Dar, dar)).as_deref(), Some(dar));
         assert_eq!(thumbnail(&offer(Chain::Dar, "https://www.darentucasa.com.ar/Login.asp")), None);
+        assert_eq!(
+            thumbnail(&offer(Chain::Jumbo, "https://jumboargentinaio.vtexassets.com/arquivos/ids/814283/Galletitas.jpg?v=1")).as_deref(),
+            Some("https://jumboargentinaio.vtexassets.com/arquivos/ids/814283-160-160/Galletitas.jpg?v=1")
+        );
+        let gallega = "https://www.lagallega.com.ar/Fotos/Articulos/7792798005970.jpg";
+        assert_eq!(thumbnail(&offer(Chain::LaGallega, gallega)).as_deref(), Some(gallega));
+        assert_eq!(thumbnail(&offer(Chain::LaGallega, "https://www.lagallega.com.ar/login.asp")), None);
         // Hosts outside the CSP never reach the pages.
         assert_eq!(thumbnail(&offer(Chain::Coto, "https://otro.example/foto.jpg")), None);
     }
@@ -1489,6 +1520,8 @@ mod tests {
         fs::write(data.join("offers/carrefour.json"), format!("[{}]", carrefour.join(","))).unwrap();
         fs::write(data.join("offers/coto.json"), format!("[{}]", coto.join(","))).unwrap();
         fs::write(data.join("offers/dar.json"), "[]").unwrap();
+        // Jumbo, cheapest of all, but its prices are Buenos Aires': never compared, either way.
+        fs::write(data.join("offers/jumbo.json"), format!("[{}]", offer("jumbo", "j", r#""7790154000669""#, 100_000, "null"))).unwrap();
 
         let stores = Config::load(Path::new("config/stores.toml")).unwrap();
         let site = SiteConfig::load(Path::new("config/site.toml")).unwrap();
@@ -1504,6 +1537,14 @@ mod tests {
         let other_of = |key: &str| search.iter().find(|row| row[0] == key).map(|row| row[11].clone()).unwrap();
         assert_eq!(other_of("carrefour:1"), json!(["Coto", 412_500, "https://www.coto.com.ar/a", 2]));
         assert_eq!(other_of("carrefour:2"), serde_json::Value::Null);
+        assert_eq!(other_of("jumbo:j"), serde_json::Value::Null);
+        // Jumbo's cards and its home section say whose prices these are.
+        let jumbo_page = fs::read_to_string(out.join("jumbo/index.html")).unwrap();
+        assert!(jumbo_page.contains(r#"<p class="card-chain">Jumbo · precio de Buenos Aires</p>"#), "{jumbo_page}");
+        assert!(!carrefour_page.contains("precio de Buenos Aires"));
+        let home = fs::read_to_string(out.join("index.html")).unwrap();
+        assert!(home.contains("Jumbo no vende por internet en Rosario"));
+        assert_eq!(home.matches(r#"<p class="note">"#).count(), 1, "only Jumbo repeats its hint on the home page");
         fs::remove_dir_all(&root).unwrap();
     }
 }
