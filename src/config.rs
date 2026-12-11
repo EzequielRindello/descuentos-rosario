@@ -4,6 +4,8 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
+use crate::model::Chain;
+
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub user_agent: String,
@@ -148,6 +150,17 @@ impl Config {
     pub fn load(path: &Path) -> Result<Config> {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))
+    }
+
+    /// A disabled chain is neither scraped nor published.
+    pub fn enabled(&self, chain: Chain) -> bool {
+        match chain {
+            Chain::Carrefour => self.carrefour.enabled,
+            Chain::Coto => self.coto.enabled,
+            Chain::Dar => self.dar.enabled,
+            Chain::Jumbo => self.jumbo.enabled,
+            Chain::LaGallega => self.lagallega.enabled,
+        }
     }
 }
 
