@@ -232,8 +232,11 @@ mod tests {
     fn every_jumbo_department_maps_to_a_site_category() {
         let config = repo_config();
         assert!(!config.jumbo.promos.is_empty());
-        let names: Vec<&String> = config.categories.iter().flat_map(|c| &c.jumbo_section).collect();
-        assert_eq!(names.len(), config.jumbo.categories.len(), "one department name per scraped slug");
+        // Jumbo's slugs are its department names folded: "Panaderia y Pasteleria" -> "panaderia-y-pasteleria".
+        let slugs: Vec<String> = config.categories.iter().flat_map(|c| &c.jumbo_section).map(|n| crate::site::fold(n).replace(' ', "-")).collect();
+        for slug in &config.jumbo.categories {
+            assert!(slugs.contains(slug), "Jumbo department {slug} has no jumbo_section in any category");
+        }
     }
 
     #[test]

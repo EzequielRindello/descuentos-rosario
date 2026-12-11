@@ -731,6 +731,9 @@ async function renderResults(filters, results) {
     note.textContent = 'DAR no publica precio anterior: no aparece al filtrar por descuento.';
     parts.push(note);
   }
+  if ((filters.min || filters.promo === 'rebaja') && chains.has('lagallega')) {
+    parts.push(el('p', 'results-hint', 'Algunas ofertas de La Gallega no publican precio anterior: esas no aparecen al filtrar por descuento.'));
+  }
   // Chains that publish no categories: their offers never match a category filter.
   const noCategories = ['dar', 'lagallega'].filter((id) => chains.has(id)).map(chainOf);
   if (filters.cat && noCategories.length) {

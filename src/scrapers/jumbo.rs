@@ -106,6 +106,11 @@ pub async fn scrape(config: &JumboConfig, categories: &[Category], http: &Http) 
             }
         }
     }
+    // A Jumbo category that was renamed or added shows up here: map it in config/stores.toml.
+    let uncategorized = offers.values().filter(|o| o.category.is_none()).count();
+    if uncategorized > 0 {
+        tracing::warn!("jumbo: {uncategorized} offers without a site category (check categories in config/stores.toml)");
+    }
     Ok(offers.into_values().collect())
 }
 
