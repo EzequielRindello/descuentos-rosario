@@ -87,15 +87,15 @@ async fn main() -> Result<()> {
 
 async fn scrape(args: Args) -> Result<()> {
     let config = Config::load(&args.config)?;
-    let wanted = |chain: Chain, enabled: bool| enabled && args.only.as_ref().is_none_or(|only| only.contains(&chain));
+    let wanted = |chain: Chain| config.enabled(chain) && args.only.as_ref().is_none_or(|only| only.contains(&chain));
 
     // Each chain runs in parallel with its own client; a failing chain never stops the others.
     let (carrefour, coto, dar, jumbo, lagallega) = tokio::join!(
-        run_chain(wanted(Chain::Carrefour, config.carrefour.enabled), &config, Chain::Carrefour),
-        run_chain(wanted(Chain::Coto, config.coto.enabled), &config, Chain::Coto),
-        run_chain(wanted(Chain::Dar, config.dar.enabled), &config, Chain::Dar),
-        run_chain(wanted(Chain::Jumbo, config.jumbo.enabled), &config, Chain::Jumbo),
-        run_chain(wanted(Chain::LaGallega, config.lagallega.enabled), &config, Chain::LaGallega),
+        run_chain(wanted(Chain::Carrefour), &config, Chain::Carrefour),
+        run_chain(wanted(Chain::Coto), &config, Chain::Coto),
+        run_chain(wanted(Chain::Dar), &config, Chain::Dar),
+        run_chain(wanted(Chain::Jumbo), &config, Chain::Jumbo),
+        run_chain(wanted(Chain::LaGallega), &config, Chain::LaGallega),
     );
 
     // Argentina has no daylight saving time: always UTC-3.
@@ -139,15 +139,20 @@ async fn scrape(args: Args) -> Result<()> {
 }
 
 /// Offer counts swing a lot from day to day (a chain can end most of its promos overnight), so
-/// a drop is real data, not an error. Only zero offers after a non-empty day is treated as a
-/// broken scraper (site redesign, blocked request) and keeps the old file. Big drops are logged.
+/// a drop is real data, not an error. Zero offers is treated as a broken scraper (site redesign,
+/// blocked request, a promo collection that changed) and keeps the old file, even with no
+/// previous day to compare: a first run with nothing is as broken as any other. Big drops are logged.
 fn check_volume(data_dir: &std::path::Path, chain: Chain, offers: Vec<Offer>) -> Result<Vec<Offer>> {
-    let Some(previous) = output::previous_count(data_dir, chain) else {
+    let previous = output::previous_count(data_dir, chain);
+    if offers.is_empty() {
+        match previous {
+            Some(previous) if previous > 0 => bail!("brought no offers (previous file had {previous}); keeping the previous file"),
+            _ => bail!("brought no offers"),
+        }
+    }
+    let Some(previous) = previous else {
         return Ok(offers);
     };
-    if offers.is_empty() && previous > 0 {
-        bail!("brought no offers (previous file had {previous}); keeping the previous file");
-    }
     if offers.len() * 2 < previous {
         tracing::warn!("{}: {} offers, less than half of the previous {previous}", chain.id(), offers.len());
     }
@@ -199,4 +204,49 @@ async fn run_chain(enabled: bool, config: &Config, chain: Chain) -> Option<Chain
     // Same client and pacing as the offers, a few requests more.
     let promos = scrapers::promos::scrape(chain, &config.promo_names, &http).await;
     Some((result, promos, seconds))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("ofertas-rosario-volume-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("offers")).unwrap();
+        dir
+    }
+
+    fn one_offer() -> Vec<Offer> {
+        serde_json::from_str(
+            r#"[{"chain":"jumbo","store":"x","id":"1","ean":null,"name":"Yerba","price":100,"list_price":200,"discount_pct":50,"promo":null,"url":null,"image":null,"source":"web"}]"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn zero_offers_fail_even_on_the_first_run() {
+        let dir = data_dir("first");
+        assert!(check_volume(&dir, Chain::Jumbo, Vec::new()).is_err());
+        std::fs::write(dir.join("offers/jumbo.json"), "[]").unwrap();
+        assert!(check_volume(&dir, Chain::Jumbo, Vec::new()).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn zero_offers_after_a_full_day_keep_the_previous_file() {
+        let dir = data_dir("previous");
+        std::fs::write(dir.join("offers/jumbo.json"), serde_json::to_string(&one_offer()).unwrap()).unwrap();
+        let error = check_volume(&dir, Chain::Jumbo, Vec::new()).unwrap_err();
+        assert!(format!("{error}").contains("previous file had 1"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn any_offers_pass_with_or_without_a_previous_day() {
+        let dir = data_dir("pass");
+        assert_eq!(check_volume(&dir, Chain::Jumbo, one_offer()).unwrap().len(), 1);
+        std::fs::write(dir.join("offers/jumbo.json"), "[]").unwrap();
+        assert_eq!(check_volume(&dir, Chain::Jumbo, one_offer()).unwrap().len(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

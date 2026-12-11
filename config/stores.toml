@@ -52,7 +52,9 @@ store = "DAR"
 hint = "Es el precio de la tienda online de DAR. Sus ofertas no tienen página propia, así que no hay enlace."
 
 [jumbo]
-enabled = true
+# Apagada el 11/12/2026: Jumbo cambió de campaña, las colecciones de abajo quedaron vacías y las
+# nuevas ("Jumbo al 100/70/50") no coinciden con el sello de la web. Ver Decisiones en STATUS.md.
+enabled = false
 store = "Jumbo (tienda online)"
 # Jumbo no vende online en Rosario: estos precios son los de su web, que son los de Buenos Aires.
 # El aviso se muestra junto a sus ofertas.

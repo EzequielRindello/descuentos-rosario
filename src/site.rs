@@ -500,6 +500,10 @@ fn join_names(names: &[&str]) -> String {
 fn load_chains(data_dir: &Path, stores: &Config, report: Option<&RunReport>) -> Result<Vec<ChainData>> {
     let mut chains = Vec::new();
     for chain in Chain::ALL {
+        // A disabled chain leaves the site (section, search, open data), whatever is left in data/.
+        if !stores.enabled(chain) {
+            continue;
+        }
         let failed = report.and_then(|r| r.chains.get(chain.id())).is_some_and(|c| !c.ok);
         let path = data_dir.join("offers").join(format!("{}.json", chain.id()));
         if !failed && !path.exists() {
@@ -1213,6 +1217,45 @@ mod tests {
     }
 
     #[test]
+    fn disabled_chain_is_not_published() {
+        let root = std::env::temp_dir().join(format!("ofertas-rosario-disabled-test-{}", std::process::id()));
+        let (data, out) = (root.join("data"), root.join("dist"));
+        fs::create_dir_all(data.join("offers")).unwrap();
+        let offer = |chain: &str, name: &str| {
+            format!(
+                r#"[{{"chain":"{chain}","store":"x","id":"1","ean":null,"name":"{name}","price":100,"list_price":200,"discount_pct":50,"promo":null,"url":null,"image":null,"source":"web"}}]"#
+            )
+        };
+        fs::write(data.join("offers/carrefour.json"), offer("carrefour", "Yerba de hoy")).unwrap();
+        fs::write(data.join("offers/jumbo.json"), offer("jumbo", "Galletitas apagadas")).unwrap();
+        fs::write(
+            data.join("run.json"),
+            r#"{"generated_at":"2026-12-11T12:05:00-03:00","chains":{
+                "carrefour":{"ok":true,"offers":1,"seconds":1,"error":null},
+                "jumbo":{"ok":true,"offers":1,"seconds":1,"error":null}}}"#,
+        )
+        .unwrap();
+
+        let mut stores = Config::load(Path::new("config/stores.toml")).unwrap();
+        stores.jumbo.enabled = false;
+        let site = SiteConfig::load(Path::new("config/site.toml")).unwrap();
+        build(&data, &out, &site, &stores).unwrap();
+
+        let home = fs::read_to_string(out.join("index.html")).unwrap();
+        let search = fs::read_to_string(out.join("datos/buscar.json")).unwrap();
+        let faq = fs::read_to_string(out.join("preguntas-frecuentes/index.html")).unwrap();
+        assert!(home.contains("Yerba de hoy"));
+        assert!(search.contains("Yerba de hoy"));
+        assert!(!out.join("jumbo/index.html").exists());
+        assert!(!out.join("datos/jumbo.json").exists());
+        for text in [&home, &search, &faq] {
+            assert!(!text.contains("Galletitas apagadas"));
+            assert!(!text.contains("Jumbo"), "{}", text.find("Jumbo").map(|i| &text[i.saturating_sub(120)..(i + 60).min(text.len())]).unwrap_or(""));
+        }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn categories_become_shortcuts_and_a_filter() {
         let root = std::env::temp_dir().join(format!("ofertas-rosario-cat-test-{}", std::process::id()));
         let (data, out) = (root.join("data"), root.join("dist"));
@@ -1523,7 +1566,8 @@ mod tests {
         // Jumbo, cheapest of all, but its prices are Buenos Aires': never compared, either way.
         fs::write(data.join("offers/jumbo.json"), format!("[{}]", offer("jumbo", "j", r#""7790154000669""#, 100_000, "null"))).unwrap();
 
-        let stores = Config::load(Path::new("config/stores.toml")).unwrap();
+        let mut stores = Config::load(Path::new("config/stores.toml")).unwrap();
+        stores.jumbo.enabled = true;
         let site = SiteConfig::load(Path::new("config/site.toml")).unwrap();
         build(&data, &out, &site, &stores).unwrap();
 

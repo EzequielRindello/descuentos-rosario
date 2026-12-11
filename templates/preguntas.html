@@ -18,7 +18,7 @@
 
 <section class="info-card">
 <h2>¿De dónde salen los precios?</h2>
-<p>De las webs públicas de cada cadena. En casi todas es el precio online de una sucursal o región de Rosario; Jumbo es la excepción (ver la pregunta siguiente):</p>
+<p>De las webs públicas de cada cadena. {% if chains | selectattr("id", "equalto", "jumbo") | list %}En casi todas es el precio online de una sucursal o región de Rosario; Jumbo es la excepción (ver la pregunta siguiente):{% else %}Es el precio online de una sucursal o región de Rosario:{% endif %}</p>
 <ul>
 {% for c in chains %}<li>{{ c.name }}: {{ c.store }}.{% if c.hint %} {{ c.hint }}{% endif %}</li>
 {% endfor %}</ul>
