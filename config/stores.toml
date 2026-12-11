@@ -52,9 +52,7 @@ store = "DAR"
 hint = "Es el precio de la tienda online de DAR. Sus ofertas no tienen página propia, así que no hay enlace."
 
 [jumbo]
-# Apagada el 11/12/2026: Jumbo cambió de campaña, las colecciones de abajo quedaron vacías y las
-# nuevas ("Jumbo al 100/70/50") no coinciden con el sello de la web. Ver Decisiones en STATUS.md.
-enabled = false
+enabled = true
 store = "Jumbo (tienda online)"
 # Jumbo no vende online en Rosario: estos precios son los de su web, que son los de Buenos Aires.
 # El aviso se muestra junto a sus ofertas.
@@ -76,19 +74,9 @@ categories = [
   "mascotas",
   "mundo-bebe",
 ]
-# Las ofertas de Jumbo son de segunda unidad ("Jumbo al 100%, 70% y 50%"): cada una es una
-# colección de productos. Si Jumbo cambia los números de colección, el scrape trae 0 y falla.
-[[jumbo.promos]]
-cluster = "66925"
-second_unit_pct = 100
-
-[[jumbo.promos]]
-cluster = "66926"
-second_unit_pct = 70
-
-[[jumbo.promos]]
-cluster = "66928"
-second_unit_pct = 50
+# La promo de cada producto (el sello de la web: "40%", "2do al 80%") sale de /_v/search-promotions,
+# pidiendo por el mismo vendedor que pide la web. Ver docs/context.md.
+promo_seller = "jumboargentinaj5202martinez"
 
 [lagallega]
 enabled = true

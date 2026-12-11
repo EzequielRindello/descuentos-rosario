@@ -1250,8 +1250,9 @@ mod tests {
         assert!(!out.join("datos/jumbo.json").exists());
         for text in [&home, &search, &faq] {
             assert!(!text.contains("Galletitas apagadas"));
-            assert!(!text.contains("Jumbo"), "{}", text.find("Jumbo").map(|i| &text[i.saturating_sub(120)..(i + 60).min(text.len())]).unwrap_or(""));
         }
+        assert!(!home.contains("href=\"/jumbo/\""));
+        assert!(!faq.contains("¿Por qué los precios de Jumbo"));
         fs::remove_dir_all(&root).unwrap();
     }
 

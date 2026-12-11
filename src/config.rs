@@ -124,17 +124,8 @@ pub struct JumboConfig {
     pub hint: String,
     /// Department slugs (from /api/catalog_system/pub/category/tree/1) that are groceries.
     pub categories: Vec<String>,
-    /// Product collections that carry a second-unit promo, and the discount on the second unit.
-    pub promos: Vec<JumboPromo>,
-}
-
-/// One of Jumbo's promo collections ("Jumbo al 70%": the second unit at 70% off).
-#[derive(Debug, Clone, Deserialize)]
-pub struct JumboPromo {
-    /// Product cluster id (the collection that puts the badge on the product).
-    pub cluster: String,
-    /// Discount on the second unit, in %. 100 is a 2x1.
-    pub second_unit_pct: u8,
+    /// Seller the promotions endpoint is asked for: the one the web asks for (its default store).
+    pub promo_seller: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -244,7 +235,7 @@ mod tests {
     #[test]
     fn every_jumbo_department_maps_to_a_site_category() {
         let config = repo_config();
-        assert!(!config.jumbo.promos.is_empty());
+        assert!(!config.jumbo.promo_seller.is_empty());
         // Jumbo's slugs are its department names folded: "Panaderia y Pasteleria" -> "panaderia-y-pasteleria".
         let slugs: Vec<String> = config.categories.iter().flat_map(|c| &c.jumbo_section).map(|n| crate::site::fold(n).replace(' ', "-")).collect();
         for slug in &config.jumbo.categories {
