@@ -1,85 +1,115 @@
 {
+ "recordsFiltered": 4,
  "products": [
   {
-   "productId": "417209",
-   "productName": "Galletitas Sabor Chocolate 250 Grs Chocolinas",
-   "linkText": "galletitas-chocolinas-x250g-2",
+   "productId": "1370707",
+   "productName": "Cerveza Patagonia Lager Del Sur 730cc",
+   "linkText": "cerveza-patagonia-lager-del-sur-730cc-2",
    "categories": [
-    "/Almacén/Desayuno y Merienda/Galletitas Dulces/",
-    "/Almacén/Desayuno y Merienda/",
-    "/Almacén/"
-   ],
-   "items": [
-    {
-     "ean": "7790040143234",
-     "images": [
-      {
-       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/814283/Galletitas-Chocolinas-X250g-1-1008715.jpg?v=638452605691770000"
-      }
-     ],
-     "sellers": [
-      {
-       "commertialOffer": {
-        "Price": 2824,
-        "ListPrice": 233388,
-        "AvailableQuantity": 10000
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "productId": "394591",
-   "productName": "Aceite de Oliva Extra Virgen 500 Ml Cocinero",
-   "linkText": "aceite-de-oliva-cocinero-extra-virgen-x500cc",
-   "categories": [
-    "/Almacén/Aceites y Vinagres/Aceites Especiales/",
-    "/Almacén/Aceites y Vinagres/",
-    "/Almacén/"
-   ],
-   "items": [
-    {
-     "ean": "7790070265098",
-     "images": [
-      {
-       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/782783/Aceite-De-Oliva-Cocinero-Extra-Virgen-X500cc-1-958444.jpg?v=638203881783770000"
-      }
-     ],
-     "sellers": [
-      {
-       "commertialOffer": {
-        "Price": 15000,
-        "ListPrice": 1239669,
-        "AvailableQuantity": 10000
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "productId": "3080744",
-   "productName": "Vodka Skyy Infusions Sabor Frambuesa 700 Ml",
-   "linkText": "vodka-infusions-rasberry-700ml-skyy",
-   "categories": [
-    "/Bebidas/Vodka ll/",
+    "/Bebidas/Cervezas/",
     "/Bebidas/"
    ],
    "items": [
     {
-     "ean": "7791200200866",
+     "itemId": "1368863",
+     "ean": "7792798015023",
      "images": [
       {
-       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/890219/Vodka-Infusions-Rasberry-700ml-Skyy-2-1051212.jpg?v=638985801714070000"
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/907137/Cerveza-Patagonia-Lager-Del-Sur-730cc-1-1028502.jpg?v=639124043958000000"
       }
      ],
      "sellers": [
       {
        "commertialOffer": {
-        "Price": 15000,
-        "ListPrice": 1239669,
-        "AvailableQuantity": 0
+        "Price": 7600,
+        "AvailableQuantity": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "productId": "200425",
+   "productName": "Gaseosa Pepsi  Black 1.5lt",
+   "linkText": "gaseosa-pepsi-black-1-5lt",
+   "categories": [
+    "/Bebidas/Gaseosas/Cola/",
+    "/Bebidas/Gaseosas/",
+    "/Bebidas/"
+   ],
+   "items": [
+    {
+     "itemId": "167928",
+     "ean": "7791813828419",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/907119/Gaseosa-Pepsi-Black-1-5lt-1-237512.jpg?v=639124043883700000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 4000,
+        "AvailableQuantity": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "productId": "3068595",
+   "productName": "Esponja de Acero Inoxidable 17 Grs Alklin",
+   "linkText": "esponja-acero-alklin-inox",
+   "categories": [
+    "/Limpieza/Accesorios de Limpieza/Esponjas y Guantes/",
+    "/Limpieza/Accesorios de Limpieza/",
+    "/Limpieza/"
+   ],
+   "items": [
+    {
+     "itemId": "3068334",
+     "ean": "7897750780732",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/859334/Esponja-Acero-Alklin-Inox-1-1034446.jpg?v=638778225887070000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 1650,
+        "AvailableQuantity": 10000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "productId": "5614",
+   "productName": "Gaseosa Coca-cola Sabor Original 2.25 L",
+   "linkText": "gaseosa-coca-cola-sabor-original-2-25-l",
+   "categories": [
+    "/Bebidas/Gaseosas/Cola/",
+    "/Bebidas/Gaseosas/",
+    "/Bebidas/"
+   ],
+   "items": [
+    {
+     "itemId": "246613",
+     "ean": "7790895000997",
+     "images": [
+      {
+       "imageUrl": "https://jumboargentinaio.vtexassets.com/arquivos/ids/783070/Gaseosa-Coca-cola-Sabor-Original-2-25-L-1-247191.jpg?v=638206690815300000"
+      }
+     ],
+     "sellers": [
+      {
+       "commertialOffer": {
+        "Price": 6350,
+        "AvailableQuantity": 10000
        }
       }
      ]

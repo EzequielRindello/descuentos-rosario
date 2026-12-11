@@ -34,6 +34,11 @@ jobs:
     with:
       chain: dar
 
+  jumbo:
+    uses: ./.github/workflows/scrape.yml
+    with:
+      chain: jumbo
+
   lagallega:
     uses: ./.github/workflows/scrape.yml
     with:
@@ -42,7 +47,7 @@ jobs:
   # Runs even if a scrape failed; only a cancelled run skips it.
   # issues: write is the ceiling for deploy.yml's notify job (the deploy job itself stays read-only).
   deploy:
-    needs: [carrefour, coto, dar, lagallega]
+    needs: [carrefour, coto, dar, jumbo, lagallega]
     if: ${{ !cancelled() }}
     permissions:
       contents: read

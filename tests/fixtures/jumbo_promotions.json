@@ -1,0 +1,72 @@
+{
+ "promotions": {
+  "jumbo_prime": {
+   "promotions": {
+    "1368863": {
+     "ref_id": "740373",
+     "name": "PR PRIME 40% PATAGONIA | Clientes",
+     "type": "regular",
+     "categoryType": "percentual",
+     "discountType": "percentual",
+     "shortDescription": "",
+     "value": 0,
+     "start": "2026-12-07T00:01:00-03:00",
+     "end": "2026-12-31T23:59:00-03:00",
+     "priority": 70,
+     "cumulative": false,
+     "enableBuyTogetherPerSku": false,
+     "code": "40%",
+     "days": {},
+     "providers": [],
+     "excludeProviders": [],
+     "effectiveDiscount": "0.40"
+    },
+    "167928": {
+     "ref_id": "746242",
+     "name": "PR PRIME 2do al 80% PEPSI | Clientes",
+     "type": "regular",
+     "categoryType": "segundo_al",
+     "discountType": "percentual",
+     "shortDescription": "",
+     "value": 0,
+     "start": "2026-12-09T00:01:00-03:00",
+     "end": "2026-12-15T23:59:00-03:00",
+     "priority": 70,
+     "cumulative": false,
+     "enableBuyTogetherPerSku": false,
+     "code": "2do al 80%",
+     "days": {},
+     "providers": [],
+     "excludeProviders": [],
+     "effectiveDiscount": "0.40"
+    }
+   }
+  },
+  "generic": {
+   "promotions": {
+    "3068334": {
+     "ref_id": "743511",
+     "name": "50% Aging | Ecommerce",
+     "type": "regular",
+     "categoryType": "percentual",
+     "discountType": "percentual",
+     "shortDescription": "",
+     "value": 0,
+     "start": "2026-12-07T00:01:00-03:00",
+     "end": "2026-12-14T23:59:00-03:00",
+     "priority": 70,
+     "cumulative": false,
+     "enableBuyTogetherPerSku": false,
+     "code": "50%",
+     "days": {},
+     "providers": [],
+     "excludeProviders": [],
+     "effectiveDiscount": "0.50"
+    }
+   }
+  },
+  "sgc": {
+   "promotions": {}
+  }
+ }
+}
