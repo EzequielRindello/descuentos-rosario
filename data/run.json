@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T12:02:48-03:00",
+  "generated_at": "2026-12-13T12:04:41-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -28,7 +28,7 @@
     "lagallega": {
       "ok": true,
       "offers": 2197,
-      "seconds": 145,
+      "seconds": 144,
       "error": null
     }
   }
