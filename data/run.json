@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T12:06:13-03:00",
+  "generated_at": "2026-12-15T12:08:49-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -9,8 +9,8 @@
     },
     "coto": {
       "ok": true,
-      "offers": 6036,
-      "seconds": 387,
+      "offers": 6012,
+      "seconds": 386,
       "error": null
     },
     "dar": {
