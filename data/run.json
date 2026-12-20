@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T12:13:41-03:00",
+  "generated_at": "2026-12-20T12:02:33-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -8,10 +8,10 @@
       "error": null
     },
     "coto": {
-      "ok": true,
-      "offers": 5984,
-      "seconds": 164,
-      "error": null
+      "ok": false,
+      "offers": 0,
+      "seconds": 13,
+      "error": "HTTP 503 Service Unavailable for https://www.coto.com.ar/sitios/cdigi/categoria?Nr=AND%28product.sDisp_165%3A1004%2Cproduct.language%3Aespa%C3%B1ol%2COR%28product.siteId%3ACotoDigital%29%29&format=json (body starts with \"<!DOCTYPE HTML PUBLIC \\\"-//W3C//DTD HTML 4.01 Transitional//EN\\\" \\\"http://www.w3c.org/TR/1999/REC-html401-19991224/loose.dtd\\\"><html><head><meta name=\\\"viewport\\\" con\")"
     },
     "dar": {
       "ok": true,
