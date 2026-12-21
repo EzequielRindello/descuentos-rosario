@@ -1,9 +1,11 @@
 # Corrida del día completa: scrapea las cinco cadenas a la vez y publica.
 # La dispara todos los días a las 12:00 (hora argentina) el Worker de cron/ (no usa el cron de
 # GitHub, que salía horas tarde). También se puede correr a mano desde Actions.
-# Si una cadena falla, las otras siguen y se publica igual: la que falló sale sin ofertas y abre
-# su issue. Para arreglarla: correr su scrape-<cadena>.yml y después Publicar, a mano.
-# Si falla Publicar (después de sus reintentos), también abre un issue: se arregla corriéndolo a mano.
+# Si una cadena falla, las otras siguen y se publica igual: la que falló sale sin ofertas.
+# A las 15:00 el mismo Worker vuelve a correr una vez lo que falló (las cadenas caídas y Publicar,
+# como "Re-run failed jobs"). Los issues los abre solo ese segundo intento (retried_later); si
+# también falla, se arregla a mano: "Re-run failed jobs" en la corrida, o scrape-<cadena>.yml y
+# después Publicar. Una cadena que vuelve a andar cierra sus issues.
 name: Corrida del día
 
 on:
@@ -23,26 +25,31 @@ jobs:
     uses: ./.github/workflows/scrape.yml
     with:
       chain: carrefour
+      retried_later: true
 
   coto:
     uses: ./.github/workflows/scrape.yml
     with:
       chain: coto
+      retried_later: true
 
   dar:
     uses: ./.github/workflows/scrape.yml
     with:
       chain: dar
+      retried_later: true
 
   jumbo:
     uses: ./.github/workflows/scrape.yml
     with:
       chain: jumbo
+      retried_later: true
 
   lagallega:
     uses: ./.github/workflows/scrape.yml
     with:
       chain: lagallega
+      retried_later: true
 
   # Runs even if a scrape failed; only a cancelled run skips it.
   # issues: write is the ceiling for deploy.yml's notify job (the deploy job itself stays read-only).
@@ -53,4 +60,6 @@ jobs:
       contents: read
       issues: write
     uses: ./.github/workflows/deploy.yml
+    with:
+      retried_later: true
     secrets: inherit

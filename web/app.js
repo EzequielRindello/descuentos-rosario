@@ -154,7 +154,7 @@ async function checkFreshness() {
   } else if (latest.state === 'offline') {
     notice.textContent = 'Sin conexión: estas ofertas son del ' + dayLabel(pageDate) + ' y pueden haber cambiado.';
   } else if (latest.state === 'online') {
-    notice.textContent = 'Todavía no están las ofertas de hoy (se actualizan a la mañana). Estas son del ' + dayLabel(pageDate) + '.';
+    notice.textContent = 'Todavía no están las ofertas de hoy (se actualizan cerca del mediodía). Estas son del ' + dayLabel(pageDate) + '.';
   } else {
     notice.textContent = 'Estas ofertas son del ' + dayLabel(pageDate) + ' y pueden haber cambiado.';
   }

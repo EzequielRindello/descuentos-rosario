@@ -1,8 +1,9 @@
 {
-  // Worker aparte del sitio: dispara la "Corrida del día" (daily.yml) en GitHub Actions y manda los
+  // Worker aparte del sitio: dispara la "Corrida del día" (daily.yml) en GitHub Actions, la vuelve a
+  // correr una vez a las 15 si falló, y manda los
   // avisos de "volvió a estar en oferta". El Worker del sitio (../wrangler.jsonc) sigue siendo solo
   // archivos estáticos.
-  // Costo: dos ejecuciones por día más los pedidos de suscripción, todo dentro del plan gratis
+  // Costo: tres ejecuciones por día más los pedidos de suscripción, todo dentro del plan gratis
   // (Workers: 100.000 pedidos por día; KV: 100.000 lecturas y 1.000 escrituras por día).
   // Secrets: GITHUB_TOKEN (fine-grained, solo este repo, "Actions: Read and write") y
   // VAPID_PRIVATE_KEY (el JSON que imprime scripts/vapid-keys.mjs).
@@ -15,8 +16,10 @@
   "workers_dev": true,
   "triggers": {
     // Cloudflare crons are UTC. Argentina is UTC-3 all year (no daylight saving):
-    // 15:00 UTC = 12:00, daily run; 15:30 UTC = 12:30, notifications (NOTIFY_CRON in src/index.js).
-    "crons": ["0 15 * * *", "30 15 * * *"]
+    // 15:00 UTC = 12:00, daily run; 15:30 UTC = 12:30, notifications (NOTIFY_CRON in src/index.js);
+    // 18:00 UTC = 15:00, second try of the daily run if it failed (RETRY_CRON).
+    // The free plan allows 5 crons per account.
+    "crons": ["0 15 * * *", "30 15 * * *", "0 18 * * *"]
   },
   "vars": {
     // Only this origin may send subscriptions; the offers index is read from here too.

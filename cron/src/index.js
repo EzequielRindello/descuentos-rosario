@@ -1,15 +1,18 @@
-// Worker apart from the site (which stays static files only). Two jobs:
+// Worker apart from the site (which stays static files only). Three jobs:
 // 1. 12:00 (Argentina): starts daily.yml on main through GitHub's workflow_dispatch API.
 // 2. 12:30: "volvió a estar en oferta" push notifications for saved offers, after that publish.
+// 3. 15:00: if today's run failed, re-runs its failed jobs once (retry.js).
 // It also receives the subscriptions from the site (POST /suscripcion, /baja and /novedades).
 // Each day is independent: a failed run is logged and the next day's trigger fires anyway.
 
 import { checkSubscription, cleanKeys, mergeSubscription, readIndex, recordId, validEndpoint, vapidAuthorization } from './push.js';
+import { pickRetry, rerunUrl, todayRunsUrl } from './retry.js';
 
 const DISPATCH_URL = 'https://api.github.com/repos/EzequielRindello/descuentos-rosario/actions/workflows/daily.yml/dispatches';
 const USER_AGENT = 'ofertas-rosario-cron (+https://github.com/EzequielRindello/descuentos-rosario)';
-/** Must match the second cron in ../wrangler.jsonc. */
+/** Must match the second and third crons in ../wrangler.jsonc. */
 const NOTIFY_CRON = '30 15 * * *';
+const RETRY_CRON = '0 18 * * *';
 /** The free plan allows 50 outgoing requests per run: one is the offers index, the rest pushes. */
 const MAX_PUSHES = 45;
 const MAX_BODY = 32 * 1024;
@@ -17,6 +20,7 @@ const MAX_BODY = 32 * 1024;
 export default {
   async scheduled(controller, env) {
     if (controller.cron === NOTIFY_CRON) await notify(env);
+    else if (controller.cron === RETRY_CRON) await retryDaily(env);
     else await dispatchDaily(env);
   },
 
@@ -69,21 +73,38 @@ export default {
   },
 };
 
+function githubHeaders(env) {
+  return {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': USER_AGENT,
+  };
+}
+
 async function dispatchDaily(env) {
   const response = await fetch(DISPATCH_URL, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': USER_AGENT,
-    },
+    headers: githubHeaders(env),
     body: JSON.stringify({ ref: 'main' }),
   });
   // GitHub answers 204 on success. Anything else (401: expired or revoked token) marks this run as
   // failed in the Worker's logs.
   if (!response.ok) {
     throw new Error(`GitHub rejected the dispatch: ${response.status} ${await response.text()}`);
+  }
+}
+
+async function retryDaily(env) {
+  const list = await fetch(todayRunsUrl(new Date()), { headers: githubHeaders(env) });
+  if (!list.ok) throw new Error(`Could not list today's runs: ${list.status} ${await list.text()}`);
+  const { id, reason } = pickRetry((await list.json()).workflow_runs);
+  console.log(`Retry: ${reason}`);
+  if (!id) return;
+  // 201 on success. The re-run keeps the same run id, as attempt 2.
+  const response = await fetch(rerunUrl(id), { method: 'POST', headers: githubHeaders(env) });
+  if (!response.ok) {
+    throw new Error(`GitHub rejected the re-run: ${response.status} ${await response.text()}`);
   }
 }
 
