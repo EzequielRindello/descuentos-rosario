@@ -9,6 +9,11 @@ on:
         description: "carrefour, coto, dar, jumbo o lagallega"
         required: true
         type: string
+      retried_later:
+        description: "true en daily.yml: el Worker de cron/ vuelve a correr lo que falló, así que el issue lo abre solo el segundo intento"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -79,12 +84,28 @@ jobs:
           exit 1
 
       # Only when the scrape ran: otherwise run.json is main's copy and would report an old error.
+      # In daily.yml the first attempt stays quiet (the Worker re-runs it at 15:00); a later attempt
+      # or a manual scrape-<cadena>.yml opens the issue. A chain that works again closes its issues.
       - name: Avisar si falló
         if: ${{ always() && steps.scrape.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          QUIET: ${{ inputs.retried_later && github.run_attempt == 1 }}
         run: |
           [ -f data/run.json ] || exit 0
+          ok=$(jq -r --arg c "$CHAIN" '.chains[$c].ok' data/run.json)
+          if [ "$ok" = "true" ]; then
+            gh issue list --state open --limit 100 --json number,title \
+              --jq ".[] | select(.title | startswith(\"Falló el scrape de $CHAIN del \")) | .number" \
+              | while read -r number; do
+                  gh issue close "$number" --comment "Se pudo leer en la corrida $GITHUB_RUN_ID."
+                done
+            exit 0
+          fi
+          if [ "$QUIET" = "true" ]; then
+            echo "Falló el primer intento: el Worker lo vuelve a correr a las 15:00, sin issue por ahora."
+            exit 0
+          fi
           error=$(jq -r --arg c "$CHAIN" '.chains[$c] | select(.ok == false) | .error' data/run.json)
           if [ -n "$error" ]; then
             gh issue create \
