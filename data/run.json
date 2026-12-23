@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T12:02:58-03:00",
+  "generated_at": "2026-12-23T12:03:49-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -26,10 +26,10 @@
       "error": null
     },
     "lagallega": {
-      "ok": true,
-      "offers": 2845,
-      "seconds": 190,
-      "error": null
+      "ok": false,
+      "offers": 0,
+      "seconds": 101,
+      "error": "error sending request for url (https://www.lagallega.com.ar/index.asp): client error (Connect): tcp connect error: Connection timed out (os error 110)"
     }
   }
 }
