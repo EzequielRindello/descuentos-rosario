@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-27T12:05:43-03:00",
+  "generated_at": "2026-12-27T12:05:51-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
-      "offers": 1807,
-      "seconds": 196,
+      "offers": 1810,
+      "seconds": 200,
       "error": null
     },
     "coto": {
