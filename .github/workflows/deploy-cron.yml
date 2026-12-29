@@ -1,0 +1,40 @@
+# Publica el Worker de cron/ (corrida diaria, reintentos y avisos) cuando se mergea un cambio suyo en
+# main. También se puede correr a mano desde Actions. El sitio va aparte (deploy.yml).
+# Los secrets del Worker (GITHUB_TOKEN, VAPID_PRIVATE_KEY) viven en Cloudflare y no se tocan acá.
+# Si falla, la corrida queda en rojo y el Worker sigue con la versión anterior.
+name: Publicar Worker de cron
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cron/**"
+      - ".github/workflows/deploy-cron.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cron
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A manual run from another branch must not publish it.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Pinned by commit SHA (a moved tag can't change what runs here); Dependabot bumps it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Tests
+        run: node --test cron/test/push.test.js cron/test/retry.test.js
+
+      - name: Publicar en Cloudflare
+        # Exact version, the same as deploy.yml: this step holds the Cloudflare token.
+        run: npx --yes wrangler@4.155.0 deploy --config cron/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

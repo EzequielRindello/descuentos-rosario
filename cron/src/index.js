@@ -1,18 +1,19 @@
 // Worker apart from the site (which stays static files only). Three jobs:
 // 1. 12:00 (Argentina): starts daily.yml on main through GitHub's workflow_dispatch API.
 // 2. 12:30: "volvió a estar en oferta" push notifications for saved offers, after that publish.
-// 3. 15:00: if today's run failed, re-runs its failed jobs once (retry.js).
+// 3. Every hour from 13:00 to 20:00: re-runs the failed jobs of today's run, or starts the run if it
+//    is missing (retry.js).
 // It also receives the subscriptions from the site (POST /suscripcion, /baja and /novedades).
 // Each day is independent: a failed run is logged and the next day's trigger fires anyway.
 
 import { checkSubscription, cleanKeys, mergeSubscription, readIndex, recordId, validEndpoint, vapidAuthorization } from './push.js';
-import { pickRetry, rerunUrl, todayRunsUrl } from './retry.js';
+import { nextAction, rerunUrl, todayRunsUrl } from './retry.js';
 
 const DISPATCH_URL = 'https://api.github.com/repos/EzequielRindello/descuentos-rosario/actions/workflows/daily.yml/dispatches';
 const USER_AGENT = 'ofertas-rosario-cron (+https://github.com/EzequielRindello/descuentos-rosario)';
 /** Must match the second and third crons in ../wrangler.jsonc. */
 const NOTIFY_CRON = '30 15 * * *';
-const RETRY_CRON = '0 18 * * *';
+const RETRY_CRON = '0 16-23 * * *';
 /** The free plan allows 50 outgoing requests per run: one is the offers index, the rest pushes. */
 const MAX_PUSHES = 45;
 const MAX_BODY = 32 * 1024;
@@ -98,10 +99,14 @@ async function dispatchDaily(env) {
 async function retryDaily(env) {
   const list = await fetch(todayRunsUrl(new Date()), { headers: githubHeaders(env) });
   if (!list.ok) throw new Error(`Could not list today's runs: ${list.status} ${await list.text()}`);
-  const { id, reason } = pickRetry((await list.json()).workflow_runs);
-  console.log(`Retry: ${reason}`);
-  if (!id) return;
-  // 201 on success. The re-run keeps the same run id, as attempt 2.
+  const { action, id, reason } = nextAction((await list.json()).workflow_runs);
+  console.log(`Retry: ${action} (${reason})`);
+  if (action === 'none') return;
+  if (action === 'dispatch') {
+    await dispatchDaily(env);
+    return;
+  }
+  // 201 on success. The re-run keeps the same run id, as the next attempt.
   const response = await fetch(rerunUrl(id), { method: 'POST', headers: githubHeaders(env) });
   if (!response.ok) {
     throw new Error(`GitHub rejected the re-run: ${response.status} ${await response.text()}`);

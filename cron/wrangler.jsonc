@@ -1,13 +1,13 @@
 {
-  // Worker aparte del sitio: dispara la "Corrida del día" (daily.yml) en GitHub Actions, la vuelve a
-  // correr una vez a las 15 si falló, y manda los
-  // avisos de "volvió a estar en oferta". El Worker del sitio (../wrangler.jsonc) sigue siendo solo
-  // archivos estáticos.
-  // Costo: tres ejecuciones por día más los pedidos de suscripción, todo dentro del plan gratis
+  // Worker aparte del sitio: dispara la "Corrida del día" (daily.yml) en GitHub Actions, de 13 a 20
+  // vuelve a correr cada hora lo que falló, y manda los avisos de "volvió a estar en oferta". El
+  // Worker del sitio (../wrangler.jsonc) sigue siendo solo archivos estáticos.
+  // Costo: diez ejecuciones por día más los pedidos de suscripción, todo dentro del plan gratis
   // (Workers: 100.000 pedidos por día; KV: 100.000 lecturas y 1.000 escrituras por día).
   // Secrets: GITHUB_TOKEN (fine-grained, solo este repo, "Actions: Read and write") y
   // VAPID_PRIVATE_KEY (el JSON que imprime scripts/vapid-keys.mjs).
-  // Publicar: npx wrangler@4.155.0 deploy --config cron/wrangler.jsonc
+  // Se publica solo al mergear cambios de cron/ en main (.github/workflows/deploy-cron.yml).
+  // A mano: npx wrangler@4.155.0 deploy --config cron/wrangler.jsonc
   "name": "ofertas-rosario-cron",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
@@ -17,9 +17,10 @@
   "triggers": {
     // Cloudflare crons are UTC. Argentina is UTC-3 all year (no daylight saving):
     // 15:00 UTC = 12:00, daily run; 15:30 UTC = 12:30, notifications (NOTIFY_CRON in src/index.js);
-    // 18:00 UTC = 15:00, second try of the daily run if it failed (RETRY_CRON).
+    // 16:00 to 23:00 UTC = 13:00 to 20:00, hourly check that retries the daily run (RETRY_CRON).
+    // The last hour must match LAST_RETRY_HOUR in ../.github/workflows/scrape.yml and deploy.yml.
     // The free plan allows 5 crons per account.
-    "crons": ["0 15 * * *", "30 15 * * *", "0 18 * * *"]
+    "crons": ["0 15 * * *", "30 15 * * *", "0 16-23 * * *"]
   },
   "vars": {
     // Only this origin may send subscriptions; the offers index is read from here too.

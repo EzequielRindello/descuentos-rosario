@@ -2,7 +2,7 @@
 # sitio con los datos de main y lo publica en Cloudflare. Una cadena cuyo último scrape falló sale
 # sin ofertas. Si Cloudflare falla, reintenta a los 5 y a los 10 minutos; si sigue fallando, abre un
 # issue y el sitio queda con la última publicación buena. Dentro de daily.yml el issue lo abre
-# recién el segundo intento de la corrida (el de las 15:00); una publicación buena cierra los issues.
+# recién el último reintento (el de las 20:00); una publicación buena cierra los issues.
 # Secrets necesarios: CLOUDFLARE_API_TOKEN (permiso "Workers Scripts: Edit") y CLOUDFLARE_ACCOUNT_ID.
 name: Publicar
 
@@ -11,7 +11,7 @@ on:
   workflow_call:
     inputs:
       retried_later:
-        description: "true en daily.yml: el Worker de cron/ vuelve a correr lo que falló, así que el issue lo abre solo el segundo intento"
+        description: "true en daily.yml: el Worker de cron/ vuelve a correr cada hora lo que falló, así que el issue se abre recién desde las 20:00"
         required: false
         type: boolean
         default: false
@@ -90,13 +90,20 @@ jobs:
                 gh issue close "$number" --comment "Publicado en la corrida $GITHUB_RUN_ID."
               done
 
-      # In daily.yml the first attempt stays quiet: the Worker re-runs it at 15:00.
+      # In daily.yml a failure before 20:00 stays quiet: the Worker re-runs it every hour until then.
       - name: Avisar que falló
-        if: ${{ needs.deploy.result == 'failure' && !(inputs.retried_later && github.run_attempt == 1) }}
+        if: ${{ needs.deploy.result == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RETRIED_LATER: ${{ inputs.retried_later }}
+          LAST_RETRY_HOUR: 20
         run: |
+          hour=$(TZ=America/Argentina/Buenos_Aires date +%-H)
+          if [ "$RETRIED_LATER" = "true" ] && [ "$hour" -lt "$LAST_RETRY_HOUR" ]; then
+            echo "Falló: el Worker lo vuelve a correr cada hora hasta las $LAST_RETRY_HOUR:00, sin issue por ahora."
+            exit 0
+          fi
           day=$(TZ=America/Argentina/Buenos_Aires date +%d/%m/%Y)
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           gh issue create \
