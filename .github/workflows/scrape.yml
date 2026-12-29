@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       retried_later:
-        description: "true en daily.yml: el Worker de cron/ vuelve a correr lo que falló, así que el issue lo abre solo el segundo intento"
+        description: "true en daily.yml: el Worker de cron/ vuelve a correr cada hora lo que falló, así que el issue se abre recién desde las 20:00"
         required: false
         type: boolean
         default: false
@@ -84,13 +84,14 @@ jobs:
           exit 1
 
       # Only when the scrape ran: otherwise run.json is main's copy and would report an old error.
-      # In daily.yml the first attempt stays quiet (the Worker re-runs it at 15:00); a later attempt
-      # or a manual scrape-<cadena>.yml opens the issue. A chain that works again closes its issues.
+      # In daily.yml a failure before 20:00 stays quiet (the Worker re-runs it every hour until then);
+      # the 20:00 retry or a manual scrape-<cadena>.yml opens the issue. A chain that works again closes its issues.
       - name: Avisar si falló
         if: ${{ always() && steps.scrape.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          QUIET: ${{ inputs.retried_later && github.run_attempt == 1 }}
+          RETRIED_LATER: ${{ inputs.retried_later }}
+          LAST_RETRY_HOUR: 20
         run: |
           [ -f data/run.json ] || exit 0
           ok=$(jq -r --arg c "$CHAIN" '.chains[$c].ok' data/run.json)
@@ -102,8 +103,9 @@ jobs:
                 done
             exit 0
           fi
-          if [ "$QUIET" = "true" ]; then
-            echo "Falló el primer intento: el Worker lo vuelve a correr a las 15:00, sin issue por ahora."
+          hour=$(TZ=America/Argentina/Buenos_Aires date +%-H)
+          if [ "$RETRIED_LATER" = "true" ] && [ "$hour" -lt "$LAST_RETRY_HOUR" ]; then
+            echo "Falló: el Worker lo vuelve a correr cada hora hasta las $LAST_RETRY_HOUR:00, sin issue por ahora."
             exit 0
           fi
           error=$(jq -r --arg c "$CHAIN" '.chains[$c] | select(.ok == false) | .error' data/run.json)

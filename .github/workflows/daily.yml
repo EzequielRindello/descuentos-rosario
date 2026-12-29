@@ -2,8 +2,9 @@
 # La dispara todos los días a las 12:00 (hora argentina) el Worker de cron/ (no usa el cron de
 # GitHub, que salía horas tarde). También se puede correr a mano desde Actions.
 # Si una cadena falla, las otras siguen y se publica igual: la que falló sale sin ofertas.
-# A las 15:00 el mismo Worker vuelve a correr una vez lo que falló (las cadenas caídas y Publicar,
-# como "Re-run failed jobs"). Los issues los abre solo ese segundo intento (retried_later); si
+# De 13:00 a 20:00 el mismo Worker mira cada hora cómo terminó: si algo falló, vuelve a correr solo
+# eso (las cadenas caídas y Publicar, como "Re-run failed jobs"), y si la corrida no salió, la
+# dispara. Los issues se abren recién en el último reintento, el de las 20:00 (retried_later); si
 # también falla, se arregla a mano: "Re-run failed jobs" en la corrida, o scrape-<cadena>.yml y
 # después Publicar. Una cadena que vuelve a andar cierra sus issues.
 name: Corrida del día
