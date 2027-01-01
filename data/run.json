@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T16:05:46-03:00",
+  "generated_at": "2027-01-01T17:05:41-03:00",
   "chains": {
     "carrefour": {
       "ok": true,
@@ -10,7 +10,7 @@
     "coto": {
       "ok": false,
       "offers": 0,
-      "seconds": 100,
+      "seconds": 101,
       "error": "error sending request for url (https://www.coto.com.ar/sitios/cdigi/categoria?Nr=AND%28product.sDisp_165%3A1004%2Cproduct.language%3Aespa%C3%B1ol%2COR%28product.siteId%3ACotoDigital%29%29&format=json): client error (Connect): tcp connect error: Connection timed out (os error 110)"
     },
     "dar": {
